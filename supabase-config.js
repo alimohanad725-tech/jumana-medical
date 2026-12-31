@@ -8,14 +8,24 @@ var SUPABASE_URL = 'https://' + PROJECT_REF + '.supabase.co';
 var SUPABASE_ANON_KEY = 'sb_publishable_NSupGBHuX5NPL5_7m7qctw_UTOeefDn';
 var SUPABASE_SDK_URL = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2';
 
-// 1. حارس الحماية الفوري (يعمل في 0.001 ثانية قبل رسم الصفحة)
+// 1. حارس الحماية الصارم: يغلق أي صفحة ليست index.html فوراً إذا لم يسجل المستخدم الدخول
 (function enforceSessionGuard() {
-    const path = window.location.pathname.toLowerCase();
-    const isLoginPage = path.endsWith('/') || path.endsWith('index.html');
-    const activeUser = localStorage.getItem('jumana_current_user') || localStorage.getItem('currentUser');
+    const fileName = window.location.pathname.split('/').pop().toLowerCase();
+    const isLoginPage = (fileName === '' || fileName === 'index.html');
+    const rawUser = localStorage.getItem('jumana_current_user') || localStorage.getItem('currentUser');
 
-    if (!isLoginPage && !activeUser) {
+    let isValidUser = false;
+    try {
+        const parsed = JSON.parse(rawUser);
+        if (parsed && (parsed.username || parsed.id || parsed.name)) {
+            isValidUser = true;
+        }
+    } catch (e) {}
+
+    if (!isLoginPage && !isValidUser) {
+        document.documentElement.innerHTML = '';
         window.location.replace('index.html');
+        throw new Error('Unauthorized Access Blocked');
     }
 })();
 
@@ -38,7 +48,6 @@ var jumanaSupabase = null;
 function setupJumanaClient() {
     try {
         jumanaSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        // مزامنة ذكية في الخلفية فقط إذا مر أكثر من 30 ثانية على آخر تحديث
         const lastSync = Number(sessionStorage.getItem('jumana_last_sync') || 0);
         if (Date.now() - lastSync > 30000) {
             setTimeout(() => syncCloudToLocal(false), 1200);
@@ -63,9 +72,8 @@ window.jumanaLogout = function() {
     window.location.replace('index.html');
 };
 
-// 3. تفعيل أزرار الخروج والدخول فور جاهزية الهيكل (DOMContentLoaded أسرع من load)
+// 3. تفعيل أزرار الخروج والدخول فور جاهزية الهيكل
 window.addEventListener('DOMContentLoaded', function() {
-    // مسك جميع أزرار وروابط تسجيل الخروج فوراً
     document.addEventListener('click', function(e) {
         const target = e.target.closest('button, a, .logout-btn, [onclick*="logout"]');
         if (!target) return;
@@ -79,7 +87,6 @@ window.addEventListener('DOMContentLoaded', function() {
         }
     }, true);
 
-    // تفعيل تسجيل الدخول في index.html
     const passInput = document.querySelector('input[type="password"]');
     const userInput = document.querySelector('input[type="text"]');
     const allBtns = Array.from(document.querySelectorAll('button, input[type="submit"]'));
