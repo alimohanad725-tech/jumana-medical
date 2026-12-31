@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عيادة الطبيب والوصفات والتقارير | جمعية جمانة الإنسانية</title>
+    <script src="supabase-config.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <script>
+        var h = "https://";
+        document.write('<li'+'nk rel="stylesheet" href="'+h+'cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.0/index.min.css">');
+        document.write('<scr'+'ipt src="'+h+'cdn.jsdelivr.net/npm/chart.js"></scr'+'ipt>');
+    </script>
+    <style>
+        .clinic-bar {
+            background: linear-gradient(135deg, var(--teal-dark), var(--blue));
+            color: #ffffff; border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        .clinic-bar select { background: #ffffff; color: var(--text); font-weight: 700; min-width: 260px; }
+        .pt-info-banner {
+            background: #f0fdfa; border: 1.5px solid #99f6e4; border-radius: 10px;
+            padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem; color: var(--teal-dark);
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 700;
+        }
+        .results-box {
+            background: #f8fafc; border: 1.5px dashed #94a3b8; border-radius: 10px;
+            padding: 12px 14px; margin-bottom: 16px;
+        }
+        .results-box h4 { margin: 0 0 8px; color: var(--teal-dark); font-size: 0.9rem; }
+        .result-item {
+            background: #ffffff; border: 1px solid var(--border); border-radius: 8px;
+            padding: 8px 12px; margin-bottom: 6px; font-size: 0.84rem;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .vitals-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+            background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid var(--border); margin: 12px 0;
+        }
+        @media (max-width: 750px) { .vitals-grid { grid-template-columns: repeat(2, 1fr); } }
+        .action-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+        .btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 7px; border: none; cursor: pointer; font-weight: 700; color: #fff; }
+        @media print {
+            body * { visibility: hidden; }
+            #printClinicModal, #printClinicModal * { visibility: visible; }
+            #printClinicModal { position: fixed; inset: 0; background: #fff !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="brand-box">
+            <div class="brand-logo"><img id="sidebarLogo" class="dynamic-logo" src="logo.png" alt="شعار الجمعية"></div>
+            <h2>جمعية جمانة الإنسانية</h2>
+            <small>المنظومة الصحية والمختبرية المتكاملة</small>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="home.html" class="nav-link">📊 لوحة القيادة والمخططات</a>
+            <a href="patients.html" class="nav-link">🪪 المراجعون والكارت الطبي</a>
+            <a href="doctors.html" class="nav-link active">🩺 الأطباء والوصفات الطبية</a>
+            <a href="lab.html" class="nav-link">🔬 المختبر والأشعة والمفراس</a>
+            <a href="pharmacy.html" class="nav-link">💊 الصيدلية والصيادلة</a>
+            <a href="staff.html" class="nav-link">👥 الموظفون والصلاحيات</a>
+            <a href="reports.html" class="nav-link">📑 مركز التقارير الشاملة</a>
+            <a href="settings.html" class="nav-link">⚙️ الإعدادات والشركاء</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <strong id="userNameDisplay">د. الطبيب المعالج</strong>
+                <span id="userRoleDisplay">العيادات التخصصية</span>
+            </div>
+            <button type="button" class="btn-logout">🚪 تسجيل الخروج</button>
+            <div class="dev-sign">إعداد وتصميم: <strong>Eng Mohannad Naieem</strong></div>
+        </div>
+    </aside>
+    <main class="main-area">
+        <!-- شريط هوية الطبيب والعيادة والصلاحيات -->
+        <div class="clinic-bar">
+            <div>
+                               <h2 style="margin:0; font-size:1.15rem;" id="activeClinicTitle">🏥 العيادة التخصصية — بانتظار اختيار الطبيب</h2>
+
+                <small id="activeDoctorPermsText" style="opacity:0.9;">الصلاحيات المفعّلة: كتابة وصفات • طلب تحاليل وأشعة ومفراس • تحويل مراجعين</small>
+            </div>
+            <div>
+                               <select id="activeDoctorSelect">
+                    <option value="" data-clinic="العيادة التخصصية" data-spec="" data-perms="بانتظار تسجيل الأطباء">-- اختر الطبيب / العيادة --</option>
+                </select>
+
+            </div>
+        </div>
+
+        <!-- 4 بطاقات إحصائية للعيادة في صف واحد -->
+        <section class="kpi-grid" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="kpi-box">
+                <div class="kpi-info"><span>مراجعو العيادة</span><strong id="docKpiPatients">0</strong></div>
+                <div class="kpi-icon" style="background:#f0fdfa; color:#0d9488;">🪪</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الوصفات الصادرة</span><strong id="docKpiRx">0</strong></div>
+                <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">📋</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>نتائج مختبر وأشعة واردة</span><strong id="docKpiResults">0</strong></div>
+                <div class="kpi-icon" style="background:#f3e8ff; color:#7e22ce;">🔬</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>إحالات لأطباء آخرين</span><strong id="docKpiReferrals">0</strong></div>
+                <div class="kpi-icon" style="background:#fef3c7; color:#d97706;">🔄</div>
+            </div>
+        </section>
+
+        <!-- صندوق استعراض نتائج الفحوصات وسجل المراجعات السابقة للمراجع المختار -->
+        <section class="grid-2" style="grid-template-columns: 1fr 1fr;">
+            <div class="results-box">
+                <h4>🔬 نتائج التحليلات، الأشعة، السونار، المفراس، الرنين، والتخطيط الواردة للمراجع:</h4>
+                <div id="patientLabResultsList">
+                    <small style="color:var(--muted);">اختر المراجع من النموذج أدناه لعرض كافة نتائجه التشخيصية وصورها فوراً...</small>
+                </div>
+            </div>
+
+            <div class="results-box">
+                <h4>🗂️ سجل المراجعات والوصفات السابقة للمراجع:</h4>
+                <div id="patientHistoryList">
+                    <small style="color:var(--muted);">اختر المراجع لعرض تاريخ مراجعاته السابقة وتشخيصاته...</small>
+                </div>
+            </div>
+        </section>
+        <!-- نموذج الفحص، العلامات الحيوية، الوصفة الطبية، وطلب الفحوصات / التحويل -->
+        <section class="grid-2">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <h3 id="rxFormTitle">📋 تحرير وصفة وتقرير طبي (مع إشعار فوري للصيدلية)</h3>
+                </div>
+
+                <div class="pt-info-banner">
+                    <span>🎖️ امتيازات المراجع: <strong id="docPtPrivDisplay">اختر المراجع لعرض الامتيازات</strong></span>
+                    <span id="docPtCardDisplay">رقم البطاقة: -</span>
+                </div>
+
+                <input type="hidden" id="rxEditId">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>المراجع (الاسم أو رقم البطاقة) *</label>
+                        <select id="rxPatientSelect">
+                            <option value="">-- اختر المراجع --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>التشخيص الطبي / المرض *</label>
+                        <input type="text" id="rxDiagnosis" placeholder="اكتب التشخيص السريري هنا...">
+                    </div>
+                    <div class="form-group">
+                        <label>موعد المراجعة القادمة (اختياري)</label>
+                        <input type="date" id="rxNextVisit">
+                    </div>
+                </div>
+
+                <!-- العلامات الحيوية Vital Signs -->
+                <div class="vitals-grid">
+                    <div class="form-group">
+                        <label>ضغط الدم (BP)</label>
+                        <input type="text" id="vBp" placeholder="120/80">
+                    </div>
+                    <div class="form-group">
+                        <label>النبض (Pulse)</label>
+                        <input type="text" id="vPulse" placeholder="78">
+                    </div>
+                    <div class="form-group">
+                        <label>الحرارة (Temp)</label>
+                        <input type="text" id="vTemp" placeholder="37.0">
+                    </div>
+                    <div class="form-group">
+                        <label>السكر (RBS)</label>
+                        <input type="text" id="vSugar" placeholder="110">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>الأدوية والعلاج والجرعات المطلوبة *</label>
+                    <textarea id="rxMedsText" rows="4" placeholder="اكتب أسماء الأدوية، التركيز، وطريقة الاستخدام..."></textarea>
+                </div>
+
+                <div class="form-group" style="margin-top:10px;">
+                    <label>ملاحظات التقرير الطبي (تُطبع في التقرير الرسمي الموسوم باسم العيادة)</label>
+                    <textarea id="rxReportNotes" rows="2" placeholder="توصيات طبية أو شرح للحالة..."></textarea>
+                </div>
+
+                <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-teal" id="saveRxBtn">📤 حفظ وإرسال إشعار للصيدلية</button>
+                    <button type="button" class="btn btn-gray" id="resetRxBtn">وصفة جديدة / إلغاء</button>
+                </div>
+            </div>
+
+            <!-- العمود الجانبي: طلب فحص تشخيصي + تحويل المراجع لطبيب ثانٍ -->
+            <div>
+                <div class="panel-card">
+                    <div class="panel-header"><h3>🔬 طلب فحص (مختبر / أشعة / مفراس / رنين / تخطيط)</h3></div>
+                    <div class="form-group" style="margin-bottom:10px;">
+                        <label>القسم المطلوب</label>
+                        <select id="reqDiagDept">
+                            <option value="lab">🧪 تحليلات مرضية (مختبر)</option>
+                            <option value="xray">🩻 أشعة سينية / سونار</option>
+                            <option value="ct">🧠 مفراس حلزوني / رنين مغناطيسي</option>
+                            <option value="ecg">💓 تخطيط قلب (ECG) / تخطيط دماغ (EEG)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label>اسم الفحص المطلوب للمراجع المختار</label>
+                        <input type="text" id="reqDiagTestName" placeholder="مثال: CBC + ESR / سونار بطن / مفراس / ECG">
+                    </div>
+                    <button type="button" class="btn btn-blue" id="sendDiagReqBtn" style="width:100%;">📨 إرسال الطلب للقسم المختص</button>
+                </div>
+
+                <div class="panel-card">
+                    <div class="panel-header"><h3>🔄 تحويل المراجع إلى طبيب ثانٍ</h3></div>
+                    <div class="form-group" style="margin-bottom:10px;">
+                        <label>الطبيب المحال إليه</label>
+                                               <select id="refToDoctorSelect">
+                            <option value="">-- اختر الطبيب المحال إليه --</option>
+                        </select>
+
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label>سبب الإحالة والتوصية الطبية</label>
+                        <input type="text" id="refReasonText" placeholder="اكتب سبب التحويل للطبيب الثاني...">
+                    </div>
+                    <button type="button" class="btn btn-warning" id="sendReferralBtn" style="width:100%; padding:10px; font-size:0.9rem;">🔄 تنفيذ التحويل لطبيب ثانٍ</button>
+                </div>
+            </div>
+        </section>
+        <!-- جدول سجل الوصفات والتقارير الصادرة من العيادة -->
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3>سجل الوصفات والتقارير الطبية الصادرة من العيادة</h3>
+                <input type="text" id="searchRxInput" placeholder="🔍 ابحث باسم المراجع أو التشخيص..." style="width:280px;">
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>المراجع</th>
+                            <th>العيادة والطبيب</th>
+                            <th>التشخيص والعلامات الحيوية</th>
+                            <th>الأدوية والعلاج</th>
+                            <th>إشعار الصيدلية</th>
+                            <th>تعديل وطباعة (وصفة / تقرير)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clinicRxTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- المخططات البيانية للعيادة -->
+        <section class="charts-grid">
+            <div class="panel-card">
+                <div class="panel-header"><h3>📊 نشاط العيادة (وصفات / فحوصات مطلوبة / إحالات)</h3></div>
+                <div class="chart-box"><canvas id="clinicActivityBarChart"></canvas></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header"><h3>🍩 حالة صرف الوصفات في الصيدليات</h3></div>
+                <div class="chart-box"><canvas id="clinicRxStatusChart"></canvas></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- نافذة معاينة وطباعة الوصفة أو التقرير الطبي الموسوم باسم العيادة والطبيب -->
+<div id="printClinicModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:9999; align-items:center; justify-content:center; padding:15px;">
+    <div style="background:#ffffff; border-radius:16px; max-width:680px; width:100%; padding:24px; max-height:92vh; overflow-y:auto;">
+        <div id="printableClinicArea"></div>
+        <div class="no-print" style="margin-top:16px; display:flex; gap:10px; justify-content:center;">
+            <button type="button" class="btn btn-teal" onclick="window.print()">🖨️ طباعة الآن</button>
+            <button type="button" class="btn btn-gray" onclick="document.getElementById('printClinicModal').style.display='none'">إغلاق</button>
+        </div>
+    </div>
+</div>
+<script>
+    var rxRecords = JSON.parse(localStorage.getItem('jumana_prescriptions') || '[]');
+    var diagRecords = JSON.parse(localStorage.getItem('jumana_diagnostics') || '[]');
+    var referralsList = JSON.parse(localStorage.getItem('jumana_referrals') || '[]');
+    var patientsList = JSON.parse(localStorage.getItem('jumana_patients') || '[]');
+
+  
+    var deptLabels = { lab: 'مختبر وتحليلات', xray: 'أشعة وسونار', ct: 'مفراس ورنين', ecg: 'تخطيط قلب/دماغ' };
+
+    function getActiveDoctorInfo() {
+        var sel = document.getElementById('activeDoctorSelect');
+        var opt = sel.options[sel.selectedIndex];
+        return {
+            id: sel.value,
+            name: opt.text.split('—')[0].trim(),
+            clinic: opt.getAttribute('data-clinic'),
+            spec: opt.getAttribute('data-spec'),
+            perms: opt.getAttribute('data-perms')
+        };
+    }
+
+    document.getElementById('activeDoctorSelect').onchange = function() {
+        var info = getActiveDoctorInfo();
+        document.getElementById('activeClinicTitle').innerText = '🏥 ' + info.clinic + ' — ' + info.name;
+        document.getElementById('activeDoctorPermsText').innerText = 'الصلاحيات المفعّلة: ' + info.perms;
+        document.getElementById('userNameDisplay').innerText = info.name;
+        document.getElementById('userRoleDisplay').innerText = info.clinic;
+        renderClinicAll();
+    };
+
+    function fillPatientsDropdown() {
+        var sel = document.getElementById('rxPatientSelect');
+        sel.innerHTML = '<option value="">-- اختر المراجع --</option>';
+        patientsList.forEach(function(p) {
+            var opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = p.full_name + ' (' + p.card_number + ')';
+            sel.appendChild(opt);
+        });
+    }
+
+    function loadPatientDetailsAndResults() {
+        var ptId = document.getElementById('rxPatientSelect').value;
+        var pt = patientsList.find(function(x) { return x.id === ptId; });
+        var resBox = document.getElementById('patientLabResultsList');
+        var histBox = document.getElementById('patientHistoryList');
+
+        if (!pt) {
+            document.getElementById('docPtPrivDisplay').innerText = 'اختر المراجع لعرض الامتيازات';
+            document.getElementById('docPtCardDisplay').innerText = 'رقم البطاقة: -';
+            resBox.innerHTML = '<small style="color:var(--muted);">اختر المراجع لعرض نتائجه التشخيصية وصورها فوراً...</small>';
+            histBox.innerHTML = '<small style="color:var(--muted);">اختر المراجع لعرض تاريخ مراجعاته السابقة...</small>';
+            return;
+        }
+
+        var pr = pt.privileges || {};
+        document.getElementById('docPtPrivDisplay').innerText = 'المراجعة: ' + (pr.consult || '100%') + ' | العلاج: ' + (pr.meds || '100%');
+        document.getElementById('docPtCardDisplay').innerText = 'رقم البطاقة: ' + pt.card_number;
+
+        // عرض نتائج التحاليل والأشعة والمفراس والرنين والتخطيط الواردة للمراجع
+        var ptDiags = diagRecords.filter(function(d) { return d.patient_id === ptId; });
+        resBox.innerHTML = '';
+        if (!ptDiags.length) {
+            resBox.innerHTML = '<small style="color:var(--muted);">لا توجد تحاليل أو أشعة أو مفراس مسجلة لهذا المراجع بعد.</small>';
+        } else {
+            ptDiags.forEach(function(d) {
+                var div = document.createElement('div'); div.className = 'result-item';
+                div.innerHTML = '<div><strong>[' + (deptLabels[d.department] || d.department) + '] ' + d.test_name + '</strong><br><small>' + (d.result_notes || 'بانتظار النتيجة') + '</small></div>';
+                var badge = document.createElement('span');
+                badge.className = d.status === 'completed' ? 'badge badge-green' : 'badge badge-yellow';
+                badge.innerText = d.status === 'completed' ? 'مكتمل ✅' : 'قيد الفحص ⏳';
+                div.appendChild(badge);
+                resBox.appendChild(div);
+            });
+        }
+
+        // عرض سجل المراجعات السابقة للمراجع
+        var ptHistory = rxRecords.filter(function(r) { return r.patient_id === ptId; });
+        histBox.innerHTML = '';
+        if (!ptHistory.length) {
+            histBox.innerHTML = '<small style="color:var(--muted);">هذه أول مراجعة مسجلة لهذا المراجع.</small>';
+        } else {
+            ptHistory.forEach(function(hItem) {
+                var div = document.createElement('div'); div.className = 'result-item';
+                div.innerHTML = '<div><strong>' + hItem.date + ' — ' + hItem.clinic_name + '</strong><br><small>التشخيص: ' + hItem.diagnosis + '</small></div><span class="badge badge-blue">' + hItem.doctor_name + '</span>';
+                histBox.appendChild(div);
+            });
+        }
+    }
+
+    document.getElementById('rxPatientSelect').onchange = loadPatientDetailsAndResults;
+
+    var clinicBarChartInst = null, clinicStatusChartInst = null;
+
+    function savePrescriptionAndNotify() {
+        var id = document.getElementById('rxEditId').value;
+        var ptId = document.getElementById('rxPatientSelect').value;
+        var diagnosis = document.getElementById('rxDiagnosis').value.trim();
+        var meds = document.getElementById('rxMedsText').value.trim();
+        if (!ptId || !diagnosis || !meds) return alert('يرجى اختيار المراجع وكتابة التشخيص والعلاج');
+
+        var doc = getActiveDoctorInfo();
+        var vitals = 'الضغط: ' + (document.getElementById('vBp').value || '-') + ' | النبض: ' + (document.getElementById('vPulse').value || '-') + ' | الحرارة: ' + (document.getElementById('vTemp').value || '-') + ' | السكر: ' + (document.getElementById('vSugar').value || '-');
+        var nextVisit = document.getElementById('rxNextVisit').value;
+        var repNotes = document.getElementById('rxReportNotes').value.trim();
+
+        if (id) {
+            var idx = rxRecords.findIndex(function(x) { return x.id === id; });
+            if (idx !== -1) {
+                rxRecords[idx].patient_id = ptId;
+                rxRecords[idx].diagnosis = diagnosis;
+                rxRecords[idx].medications = meds;
+                rxRecords[idx].vitals = vitals;
+                rxRecords[idx].next_visit = nextVisit;
+                rxRecords[idx].report_notes = repNotes;
+            }
+        } else {
+            rxRecords.unshift({
+                id: 'rx_' + Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                patient_id: ptId,
+                doctor_id: doc.id,
+                doctor_name: doc.name,
+                clinic_name: doc.clinic,
+                doctor_spec: doc.spec,
+                diagnosis: diagnosis,
+                medications: meds,
+                vitals: vitals,
+                next_visit: nextVisit,
+                report_notes: repNotes,
+                pharmacy_status: 'pending'
+            });
+        }
+        localStorage.setItem('jumana_prescriptions', JSON.stringify(rxRecords));
+        resetRxForm(); renderClinicAll(); loadPatientDetailsAndResults();
+        alert('تم حفظ الوصفة وإرسال إشعار فوري للصيدليات باسم (' + doc.clinic + ' — ' + doc.name + ')');
+    }
+
+    function resetRxForm() {
+        ['rxEditId', 'rxDiagnosis', 'rxNextVisit', 'vBp', 'vPulse', 'vTemp', 'vSugar', 'rxMedsText', 'rxReportNotes'].forEach(function(k) {
+            document.getElementById(k).value = '';
+        });
+        document.getElementById('rxFormTitle').innerText = '📋 تحرير وصفة وتقرير طبي (مع إشعار فوري للصيدلية)';
+    }
+
+    function editRxRecord(id) {
+        var r = rxRecords.find(function(x) { return x.id === id; }); if (!r) return;
+        document.getElementById('rxEditId').value = r.id;
+        document.getElementById('rxPatientSelect').value = r.patient_id;
+        document.getElementById('rxDiagnosis').value = r.diagnosis;
+        document.getElementById('rxNextVisit').value = r.next_visit || '';
+        document.getElementById('rxMedsText').value = r.medications;
+        document.getElementById('rxReportNotes').value = r.report_notes || '';
+        document.getElementById('rxFormTitle').innerText = '✏️ تعديل الوصفة والتقرير الطبي';
+        loadPatientDetailsAndResults();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function sendDiagnosticRequest() {
+        var ptId = document.getElementById('rxPatientSelect').value;
+        var dept = document.getElementById('reqDiagDept').value;
+        var testName = document.getElementById('reqDiagTestName').value.trim();
+        if (!ptId || !testName) return alert('يرجى اختيار المراجع وكتابة اسم الفحص المطلوب');
+        var doc = getActiveDoctorInfo();
+        diagRecords.unshift({
+            id: 'diag_' + Date.now(),
+            date: new Date().toISOString().split('T')[0],
+            patient_id: ptId,
+            doctor_id: doc.id,
+            department: dept,
+            test_name: testName,
+            status: 'pending',
+            result_notes: 'طلب من ' + doc.clinic + ' (' + doc.name + ')'
+        });
+        localStorage.setItem('jumana_diagnostics', JSON.stringify(diagRecords));
+        document.getElementById('reqDiagTestName').value = '';
+        loadPatientDetailsAndResults(); renderClinicAll();
+        alert('تم إرسال طلب الفحص بنجاح إلى قسم ' + deptLabels[dept]);
+    }
+
+    function sendPatientReferral() {
+        var ptId = document.getElementById('rxPatientSelect').value;
+        var toDocSel = document.getElementById('refToDoctorSelect');
+        var toDocId = toDocSel.value;
+        var reason = document.getElementById('refReasonText').value.trim();
+        if (!ptId || !toDocId) return alert('يرجى اختيار المراجع والطبيب المحال إليه');
+        var fromDoc = getActiveDoctorInfo();
+        referralsList.unshift({
+            id: 'ref_' + Date.now(),
+            date: new Date().toISOString().split('T')[0],
+            patient_id: ptId,
+            from_doctor: fromDoc.name,
+            from_clinic: fromDoc.clinic,
+            to_doctor_id: toDocId,
+            to_doctor_name: toDocSel.options[toDocSel.selectedIndex].text,
+            reason: reason || 'استشارة تخصصية'
+        });
+        localStorage.setItem('jumana_referrals', JSON.stringify(referralsList));
+        document.getElementById('refReasonText').value = '';
+        renderClinicAll();
+        alert('تم تحويل المراجع بنجاح إلى: ' + toDocSel.options[toDocSel.selectedIndex].text);
+    }
+
+    function printClinicDoc(id, docType) {
+        var r = rxRecords.find(function(x) { return x.id === id; }); if (!r) return;
+        var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '-', card_number: '-' };
+        var title = docType === 'rx' ? 'وصفة طبية إلكترونية معتمدة' : 'تقرير طبي سريري معتمد';
+        var area = document.getElementById('printableClinicArea');
+        area.innerHTML = '<div style="border:2px solid #0f766e; border-radius:14px; padding:22px; font-family:Cairo,Tahoma;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f766e; padding-bottom:12px; margin-bottom:14px;">' +
+            '<div><h2 style="margin:0; color:#0f766e;">جمعية جمانة الإنسانية</h2><strong style="color:#0284c7;">🏥 ' + r.clinic_name + '</strong></div>' +
+            '<div style="text-align:left;"><strong>' + r.doctor_name + '</strong><br><small>' + (r.doctor_spec || '') + '</small></div></div>' +
+            '<div style="text-align:center; background:#f0fdfa; padding:6px; border-radius:8px; font-weight:bold; color:#0f766e; margin-bottom:12px;">' + title + '</div>' +
+            '<p><strong>التاريخ:</strong> ' + r.date + ' | <strong>رقم البطاقة:</strong> ' + pt.card_number + '</p>' +
+            '<p><strong>اسم المراجع:</strong> ' + pt.full_name + ' | <strong>التشخيص:</strong> ' + r.diagnosis + '</p>' +
+            '<p style="font-size:0.85rem; color:#475569;"><strong>العلامات الحيوية:</strong> ' + (r.vitals || '-') + '</p>' +
+            (docType === 'rx'
+                ? '<div style="background:#f8fafc; border:1px solid #cbd5e1; padding:14px; border-radius:8px; margin:12px 0; white-space:pre-line;"><strong>العلاج والجرعات:</strong><br>' + r.medications + '</div>'
+                : '<div style="background:#f8fafc; border:1px solid #cbd5e1; padding:14px; border-radius:8px; margin:12px 0; white-space:pre-line;"><strong>التقرير الطبي والتوصيات:</strong><br>' + (r.report_notes || r.diagnosis) + '<br><br><strong>العلاج الموصوف:</strong><br>' + r.medications + '</div>') +
+            (r.next_visit ? '<p><strong>موعد المراجعة القادمة:</strong> ' + r.next_visit + '</p>' : '') +
+            '<div style="margin-top:20px; text-align:left; font-size:0.85rem;">توقيع وختم العيادة: <strong>' + r.clinic_name + ' — ' + r.doctor_name + '</strong></div></div>';
+        document.getElementById('printClinicModal').style.display = 'flex';
+    }
+    function renderClinicAll() {
+        var doc = getActiveDoctorInfo();
+        var q = document.getElementById('searchRxInput').value.toLowerCase();
+        var myRx = rxRecords.filter(function(r) { return r.doctor_id === doc.id; });
+        var myDiags = diagRecords.filter(function(d) { return d.doctor_id === doc.id; });
+        var myRefs = referralsList.filter(function(rf) { return rf.from_doctor === doc.name; });
+
+        document.getElementById('docKpiPatients').innerText = patientsList.length;
+        document.getElementById('docKpiRx').innerText = myRx.length;
+        document.getElementById('docKpiResults').innerText = myDiags.length;
+        document.getElementById('docKpiReferrals').innerText = myRefs.length;
+
+        var tbody = document.getElementById('clinicRxTableBody');
+        tbody.innerHTML = '';
+        var filtered = myRx.filter(function(r) {
+            var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '' };
+            return pt.full_name.toLowerCase().includes(q) || r.diagnosis.toLowerCase().includes(q);
+        });
+
+        if (!filtered.length) {
+            var emptyTr = document.createElement('tr');
+            var emptyTd = document.createElement('td');
+            emptyTd.colSpan = 7;
+            emptyTd.style.cssText = 'text-align:center; color:var(--muted); padding:20px;';
+            emptyTd.innerText = 'لا توجد وصفات صادرة من هذه العيادة بعد';
+            emptyTr.appendChild(emptyTd);
+            tbody.appendChild(emptyTr);
+        }
+
+        filtered.forEach(function(r) {
+            var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '-' };
+            var tr = document.createElement('tr');
+
+            var c1 = document.createElement('td'); c1.innerText = r.date;
+            var c2 = document.createElement('td'); c2.innerHTML = '<strong>' + pt.full_name + '</strong>';
+            var c3 = document.createElement('td'); c3.innerHTML = '<strong>' + r.clinic_name + '</strong><br><small>' + r.doctor_name + '</small>';
+            var c4 = document.createElement('td'); c4.innerHTML = '<strong>' + r.diagnosis + '</strong><br><small style="color:var(--muted);">' + (r.vitals || '-') + '</small>';
+            var c5 = document.createElement('td'); c5.style.whiteSpace = 'pre-line'; c5.innerText = r.medications;
+            var c6 = document.createElement('td');
+            c6.innerHTML = r.pharmacy_status === 'dispensed' ? '<span class="badge badge-green">تم الصرف بالصيدلية ✅</span>' : '<span class="badge badge-yellow">مُرسَل إشعار للصيدلية 🔔</span>';
+
+            var c7 = document.createElement('td');
+            var wrap = document.createElement('div'); wrap.className = 'action-btns';
+            var bEdit = document.createElement('button'); bEdit.className = 'btn-sm'; bEdit.style.background = '#d97706'; bEdit.innerText = '✏️ تعديل'; bEdit.onclick = function() { editRxRecord(r.id); };
+            var bRx = document.createElement('button'); bRx.className = 'btn-sm'; bRx.style.background = '#0d9488'; bRx.innerText = '🖨️ وصفة'; bRx.onclick = function() { printClinicDoc(r.id, 'rx'); };
+            var bRep = document.createElement('button'); bRep.className = 'btn-sm'; bRep.style.background = '#0284c7'; bRep.innerText = '📄 تقرير'; bRep.onclick = function() { printClinicDoc(r.id, 'report'); };
+            wrap.appendChild(bEdit); wrap.appendChild(bRx); wrap.appendChild(bRep);
+            c7.appendChild(wrap);
+
+            [c1, c2, c3, c4, c5, c6, c7].forEach(function(cell) { tr.appendChild(cell); });
+            tbody.appendChild(tr);
+        });
+
+        var dispensedCount = myRx.filter(function(r) { return r.pharmacy_status === 'dispensed'; }).length;
+        var pendingCount = myRx.length - dispensedCount;
+
+        if (clinicBarChartInst) clinicBarChartInst.destroy();
+        clinicBarChartInst = new Chart(document.getElementById('clinicActivityBarChart'), {
+            type: 'bar',
+            data: { labels: ['الوصفات الصادرة', 'الفحوصات المطلوبة', 'الإحالات لأطباء'], datasets: [{ label: 'العدد', data: [myRx.length, myDiags.length, myRefs.length], backgroundColor: ['#0d9488', '#7e22ce', '#d97706'], borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+
+        if (clinicStatusChartInst) clinicStatusChartInst.destroy();
+        clinicStatusChartInst = new Chart(document.getElementById('clinicRxStatusChart'), {
+            type: 'doughnut',
+            data: { labels: ['تم الصرف بالصيدلية', 'بانتظار الصرف'], datasets: [{ data: [dispensedCount, pendingCount], backgroundColor: ['#16a34a', '#f59e0b'] }] },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    document.getElementById('saveRxBtn').onclick = savePrescriptionAndNotify;
+    document.getElementById('resetRxBtn').onclick = resetRxForm;
+    document.getElementById('sendDiagReqBtn').onclick = sendDiagnosticRequest;
+    document.getElementById('sendReferralBtn').onclick = sendPatientReferral;
+    document.getElementById('searchRxInput').oninput = renderClinicAll;
+
+    fillPatientsDropdown();
+    renderClinicAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة القيادة الشاملة | جمعية جمانة الإنسانية</title>
+    <script src="supabase-config.js"></script>
+    <script>
+        var h = "https://";
+        document.write('<li'+'nk rel="stylesheet" href="'+h+'cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.0/index.min.css">');
+        document.write('<scr'+'ipt src="'+h+'cdn.jsdelivr.net/npm/chart.js"></scr'+'ipt>');
+    </script>
+    <style>
+        :root {
+            --teal: #0d9488;
+            --teal-dark: #0f766e;
+            --teal-soft: #f0fdfa;
+            --blue: #0284c7;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #dc2626;
+        }
+        * { box-sizing: border-box; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); }
+
+        .app-layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 265px; background: var(--card); border-left: 1px solid var(--border);
+            display: flex; flex-direction: column; flex-shrink: 0;
+        }
+        .brand-box {
+            padding: 20px 15px; text-align: center; border-bottom: 1px solid var(--border);
+            background: linear-gradient(180deg, var(--teal-soft) 0%, #ffffff 100%);
+        }
+        .brand-logo {
+            width: 68px; height: 68px; margin: 0 auto 8px; border-radius: 16px;
+            background: #ffffff; border: 2px solid #99f6e4; padding: 5px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .brand-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
+        .brand-box h2 { margin: 0; font-size: 1.12rem; color: var(--teal-dark); font-weight: 800; }
+        .brand-box small { color: var(--muted); font-size: 0.78rem; }
+
+        .nav-menu { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+        .nav-link {
+            text-decoration: none; padding: 10px 14px; border-radius: 10px;
+            font-size: 0.9rem; font-weight: 700; color: #334155;
+            display: flex; align-items: center; gap: 10px; transition: 0.2s;
+        }
+        .nav-link:hover { background: #f8fafc; color: var(--teal-dark); }
+        .nav-link.active { background: linear-gradient(135deg, var(--teal), var(--blue)); color: #ffffff; }
+
+        .sidebar-footer { padding: 14px; border-top: 1px solid var(--border); background: #f8fafc; }
+        .user-card { background: #ffffff; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; }
+        .user-card strong { display: block; font-size: 0.9rem; }
+        .user-card span { font-size: 0.76rem; color: var(--teal-dark); font-weight: 700; }
+        .btn-logout {
+            width: 100%; padding: 8px; border: none; border-radius: 8px; background: #fee2e2;
+            color: var(--danger); font-weight: 700; font-size: 0.85rem; cursor: pointer;
+        }
+        .dev-sign { text-align: center; font-size: 0.72rem; color: var(--muted); margin-top: 8px; }
+
+        .main-area { flex: 1; padding: 20px 24px; overflow-x: hidden; }
+        .topbar {
+            background: var(--card); padding: 14px 20px; border-radius: 14px; margin-bottom: 18px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            border: 1px solid var(--border);
+        }
+        .topbar h1 { margin: 0; font-size: 1.22rem; color: var(--teal-dark); font-weight: 800; }
+
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 20px;
+        }
+        .kpi-box {
+            background: var(--card); border-radius: 12px; padding: 12px 13px;
+            border: 1px solid var(--border); display: flex; align-items: center;
+            justify-content: space-between; gap: 8px;
+        }
+        .kpi-info span { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+        .kpi-info strong { display: block; font-size: 1.35rem; color: var(--text); margin-top: 2px; font-weight: 800; }
+        .kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0; }
+        @media (max-width: 1150px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 650px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+        .panel-card { background: var(--card); border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; border: 1px solid var(--border); }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 14px; }
+        .panel-header h3 { margin: 0; font-size: 1.05rem; color: var(--teal-dark); font-weight: 800; }
+
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 20px; }
+        @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+        .chart-box { position: relative; height: 240px; width: 100%; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        th, td { padding: 11px 10px; text-align: right; border-bottom: 1px solid #f1f5f9; }
+        th { background: #f8fafc; color: var(--teal-dark); font-weight: 700; }
+        .badge-green { background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 20px; font-size: 0.76rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="brand-box">
+            <div class="brand-logo"><img id="sidebarLogo" class="dynamic-logo" src="logo.png" alt="شعار الجمعية"></div>
+            <h2>جمعية جمانة الإنسانية</h2>
+            <small>المنظومة الصحية والمختبرية المتكاملة</small>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="home.html" class="nav-link active">📊 لوحة القيادة والمخططات</a>
+            <a href="patients.html" class="nav-link">🪪 المراجعون والكارت الطبي</a>
+            <a href="doctors.html" class="nav-link">🩺 الأطباء والوصفات الطبية</a>
+            <a href="lab.html" class="nav-link">🔬 المختبر والأشعة والمفراس</a>
+            <a href="pharmacy.html" class="nav-link">💊 الصيدلية والصيادلة</a>
+            <a href="staff.html" class="nav-link">👥 الموظفون والصلاحيات</a>
+            <a href="reports.html" class="nav-link">📑 مركز التقارير الشاملة</a>
+            <a href="settings.html" class="nav-link">⚙️ الإعدادات والشركاء</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <strong id="userNameDisplay">مدير النظام العام</strong>
+                <span id="userRoleDisplay">الإدارة المركزية</span>
+            </div>
+            <button type="button" class="btn-logout">🚪 تسجيل الخروج</button>
+            <div class="dev-sign">إعداد وتصميم: <strong>Eng Mohannad Naieem</strong></div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <h1>لوحة القيادة الطبية وإحصاءات الكوادر والمراجعين</h1>
+            <span class="badge-green" id="cloudStatus">● متصل بالسحابة</span>
+        </header>
+
+        <section class="kpi-grid">
+            <div class="kpi-box">
+                <div class="kpi-info"><span>المراجعون</span><strong id="kpiPatients">0</strong></div>
+                <div class="kpi-icon" style="background:#f0fdfa; color:#0d9488;">🪪</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الأطباء</span><strong id="kpiDoctors">0</strong></div>
+                <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">🩺</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الصيادلة</span><strong id="kpiPharmacists">0</strong></div>
+                <div class="kpi-icon" style="background:#dcfce7; color:#16a34a;">💊</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الموظفون</span><strong id="kpiStaff">0</strong></div>
+                <div class="kpi-icon" style="background:#fef3c7; color:#d97706;">👥</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>المختبر والأشعة</span><strong id="kpiLab">0</strong></div>
+                <div class="kpi-icon" style="background:#f3e8ff; color:#7e22ce;">🔬</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الوصفات الطبية</span><strong id="kpiRx">0</strong></div>
+                <div class="kpi-icon" style="background:#ffe4e6; color:#e11d48;">📋</div>
+            </div>
+        </section>
+
+        <section class="charts-grid">
+            <div class="panel-card">
+                <div class="panel-header"><h3>📈 إحصائية الخدمات الطبية والمختبرية والوصفات</h3></div>
+                <div class="chart-box"><canvas id="servicesBarChart"></canvas></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header"><h3>🍩 توزيع الكوادر والمراجعين في المنظومة</h3></div>
+                <div class="chart-box"><canvas id="distributionDoughnutChart"></canvas></div>
+            </div>
+        </section>
+
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3>سجل المتابعة الشامل (المراجعون، الأطباء، المختبر، والصيدلية)</h3>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>المراجع</th>
+                        <th>الطبيب المعالج</th>
+                        <th>الخدمة (وصفة / تحليل / أشعة / مفراس)</th>
+                        <th>الصيدلي / المنفذ</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody id="recentActivityBody">
+                    <tr>
+                        <td colspan="6" style="text-align:center; color:var(--muted); padding:20px;">لا توجد بيانات مسجلة حالياً — ستظهر السجلات الحقيقية تلقائياً عند الربط</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+
+<script>
+    var zeros5 = new Array(5).fill(0);
+    var zeros4 = new Array(4).fill(0);
+
+    window.servicesChart = new Chart(document.getElementById('servicesBarChart'), {
+        type: 'bar',
+        data: {
+            labels: ['المراجعون', 'الوصفات الطبية', 'التحاليل المختبرية', 'الأشعة والمفراس', 'صرف الصيدلية'],
+            datasets: [{
+                label: 'العدد الفعلي',
+                data: zeros5,
+                backgroundColor: ['#0d9488', '#0284c7', '#7e22ce', '#d97706', '#16a34a'],
+                borderRadius: 8
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+
+    window.distributionChart = new Chart(document.getElementById('distributionDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['المراجعون', 'الأطباء', 'الصيادلة', 'الموظفون'],
+            datasets: [{
+                data: zeros4,
+                backgroundColor: ['#0d9488', '#0284c7', '#16a34a', '#f59e0b']
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+</script>
+</body>
+</html>

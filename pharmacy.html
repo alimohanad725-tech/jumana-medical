@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الصيدلية والصيدليات الشريكة | جمعية جمانة الإنسانية</title>
+    <script src="supabase-config.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <script>
+        var h = "https://";
+        document.write('<li'+'nk rel="stylesheet" href="'+h+'cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.0/index.min.css">');
+        document.write('<scr'+'ipt src="'+h+'cdn.jsdelivr.net/npm/chart.js"></scr'+'ipt>');
+    </script>
+    <style>
+        .pharm-header-bar {
+            background: linear-gradient(135deg, #0f766e, #059669);
+            color: #ffffff; border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        .pharm-header-bar input {
+            background: #ffffff; color: var(--text); font-weight: 700; min-width: 210px;
+        }
+        .guide-box {
+            background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 12px;
+            padding: 14px 16px; margin-bottom: 18px;
+        }
+        .guide-box h4 { margin: 0 0 10px; color: #92400e; font-size: 0.95rem; }
+        .med-thumb {
+            width: 46px; height: 46px; border-radius: 8px; object-fit: cover;
+            border: 1.5px solid var(--border); cursor: pointer; background: #f8fafc;
+        }
+        .action-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+        .btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 7px; border: none; cursor: pointer; font-weight: 700; color: #fff; }
+        @media print {
+            body * { visibility: hidden; }
+            #printPharmModal, #printPharmModal * { visibility: visible; }
+            #printPharmModal { position: fixed; inset: 0; background: #fff !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="brand-box">
+            <div class="brand-logo"><img id="sidebarLogo" class="dynamic-logo" src="logo.png" alt="شعار الجمعية"></div>
+            <h2>جمعية جمانة الإنسانية</h2>
+            <small>المنظومة الصحية والمختبرية المتكاملة</small>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="home.html" class="nav-link">📊 لوحة القيادة والمخططات</a>
+            <a href="patients.html" class="nav-link">🪪 المراجعون والكارت الطبي</a>
+            <a href="doctors.html" class="nav-link">🩺 الأطباء والوصفات الطبية</a>
+            <a href="lab.html" class="nav-link">🔬 المختبر والأشعة والمفراس</a>
+            <a href="pharmacy.html" class="nav-link active">💊 الصيدلية والصيادلة</a>
+            <a href="staff.html" class="nav-link">👥 الموظفون والصلاحيات</a>
+            <a href="reports.html" class="nav-link">📑 مركز التقارير الشاملة</a>
+            <a href="settings.html" class="nav-link">⚙️ الإعدادات والشركاء</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <strong id="userNameDisplay">الصيدلي المسؤول</strong>
+                <span id="userRoleDisplay">وحدة الصيدلية والمخزون</span>
+            </div>
+            <button type="button" class="btn-logout">🚪 تسجيل الخروج</button>
+            <div class="dev-sign">إعداد وتصميم: <strong>Eng Mohannad Naieem</strong></div>
+        </div>
+    </aside>
+    <main class="main-area">
+        <div class="pharm-header-bar">
+            <div>
+                <h2 style="margin:0; font-size:1.15rem;" id="activePharmacyTitle">💊 صيدلية الجمعية المركزية</h2>
+                <small style="opacity:0.9;">صرف الوصفات الإلكترونية، مراعاة الامتيازات والتخفيضات، وإدارة المخزون الفعلي</small>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="pharmacyNameInput" placeholder="اسم الصيدلية (المركزية أو الشريكة)">
+                <input type="text" id="pharmacistNameInput" placeholder="اسم الصيدلي المسؤول">
+                <button type="button" class="btn btn-blue" id="setPharmacyBtn">تثبيت الصيدلية</button>
+            </div>
+        </div>
+
+        <section class="kpi-grid" style="grid-template-columns: repeat(5, 1fr);">
+            <div class="kpi-box">
+                <div class="kpi-info"><span>وصفات بانتظار الصرف</span><strong id="phKpiPending">0</strong></div>
+                <div class="kpi-icon" style="background:#fef3c7; color:#d97706;">⏳</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>وصفات تم صرفها</span><strong id="phKpiDispensed">0</strong></div>
+                <div class="kpi-icon" style="background:#dcfce7; color:#16a34a;">✅</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>محولة لصيدلية شريكة</span><strong id="phKpiGuided">0</strong></div>
+                <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">🧭</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>أصناف المخزون الفعلي</span><strong id="phKpiStock">0</strong></div>
+                <div class="kpi-icon" style="background:#f0fdfa; color:#0d9488;">📦</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>نواقص المخزون</span><strong id="phKpiLow">0</strong></div>
+                <div class="kpi-icon" style="background:#fee2e2; color:#dc2626;">⚠️</div>
+            </div>
+        </section>
+
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3>📥 الوصفات الطبية الواردة من العيادات (الصرف ومراعاة الامتيازات والتخفيضات)</h3>
+                <input type="text" id="searchIncomingRx" placeholder="🔍 ابحث باسم المراجع أو العيادة..." style="width:270px;">
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>المراجع والامتياز (التخفيض)</th>
+                            <th>العيادة والطبيب المرسل</th>
+                            <th>التشخيص والعلاج المطلوب</th>
+                            <th>صور العلاج المتوفرة</th>
+                            <th>الحالة والصيدلية المنفذة</th>
+                            <th>آلية الصرف والإرشاد والطباعة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incomingRxTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+        <!-- أداة الإرشاد للصيدليات الخارجية الشريكة (عند عدم توفر الدواء في المخزون) -->
+        <section class="guide-box">
+            <h4>🧭 إرشاد وتوجيه المراجع إلى صيدلية خارجية شريكة (في حال عدم توفر الدواء بالمخزون)</h4>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>الوصفة / المراجع المراد توجيهه *</label>
+                    <select id="guideRxSelect">
+                        <option value="">-- اختر الوصفة الواردة --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>اسم الصيدلية الشريكة التي يتوفر فيها العلاج *</label>
+                    <input type="text" id="partnerPharmacyName" placeholder="مثال: صيدلية الشفاء المعتمدة - شارع الرشيد">
+                </div>
+                <div class="form-group">
+                    <label>اسم الدواء غير المتوفر في مخزون الجمعية *</label>
+                    <input type="text" id="missingMedName" placeholder="اكتب اسم العلاج المراد جلبه من الصيدلية الشريكة">
+                </div>
+                <div class="form-group">
+                    <label>ملاحظات التوجيه ونسبة التخفيض المعتمدة</label>
+                    <input type="text" id="guideNotesInput" placeholder="يُصرف حسب نسبة الامتياز المعتمدة في بطاقة المراجع">
+                </div>
+            </div>
+            <div style="margin-top:12px;">
+                <button type="button" class="btn btn-warning" style="padding:9px 16px; font-size:0.88rem;" id="issueGuideBtn">🧭 إصدار وطباعة قسيمة إرشاد للصيدلية الشريكة</button>
+            </div>
+        </section>
+
+        <!-- نموذج إدارة المخزون الفعلي وصور الأدوية -->
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3 id="stockFormTitle">📦 إضافة / تعديل دواء في المخزون الفعلي</h3>
+            </div>
+            <input type="hidden" id="medEditId">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>الاسم التجاري للدواء *</label>
+                    <input type="text" id="medTradeName" placeholder="مثال: Augmentin">
+                </div>
+                <div class="form-group">
+                    <label>الاسم العلمي</label>
+                    <input type="text" id="medSciName" placeholder="مثال: Amoxicillin + Clavulanic Acid">
+                </div>
+                <div class="form-group">
+                    <label>التركيز والجرعة</label>
+                    <input type="text" id="medDosage" placeholder="مثال: 625mg / أقراص">
+                </div>
+                <div class="form-group">
+                    <label>الكمية الفعلية المتوفرة (علبة) *</label>
+                    <input type="number" id="medQty" min="0" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label>تاريخ النفاذ (Expiry Date)</label>
+                    <input type="date" id="medExpiry">
+                </div>
+                <div class="form-group">
+                    <label>اسم الصيدلية (المخزن)</label>
+                    <input type="text" id="medPharmacyLocation" placeholder="صيدلية الجمعية المركزية">
+                </div>
+                <div class="form-group">
+                    <label>صورة علبة الدواء (للتعرف البصري)</label>
+                    <input type="file" id="medImageInput" accept="image/*">
+                </div>
+            </div>
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-teal" id="saveMedBtn">💾 حفظ في المخزون الفعلي</button>
+                <button type="button" class="btn btn-gray" id="resetMedBtn">دواء جديد / إلغاء</button>
+            </div>
+        </section>
+        <!-- جدول المخزون الفعلي للأدوية -->
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3>💊 سجل المخزون الفعلي للأدوية وصور العلاج</h3>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <input type="text" id="searchMedInput" placeholder="🔍 ابحث باسم الدواء أو الصيدلية..." style="width:250px;">
+                    <button type="button" class="btn btn-blue" id="printStockBtn">🖨️ طباعة جرد المخزون</button>
+                </div>
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>صورة العلاج</th>
+                            <th>الاسم التجاري والعلمي</th>
+                            <th>الجرعة</th>
+                            <th>الكمية الفعلية</th>
+                            <th>تاريخ النفاذ</th>
+                            <th>الصيدلية / المخزن</th>
+                            <th>تعديل وحذف</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pharmacyStockTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- المخططات البيانية للصيدلية -->
+        <section class="charts-grid">
+            <div class="panel-card">
+                <div class="panel-header"><h3>📊 حركة الوصفات (مصروفة / محولة لصيدلية شريكة / قيد الانتظار)</h3></div>
+                <div class="chart-box"><canvas id="pharmRxBarChart"></canvas></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header"><h3>🍩 حالة المخزون الفعلي (متوفر / نواقص / منتهي)</h3></div>
+                <div class="chart-box"><canvas id="pharmStockDoughnutChart"></canvas></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- نافذة معاينة وطباعة مستندات الصيدلية (إيصال صرف / قسيمة إرشاد / جرد مخزون) -->
+<div id="printPharmModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:9999; align-items:center; justify-content:center; padding:15px;">
+    <div style="background:#ffffff; border-radius:16px; max-width:680px; width:100%; padding:24px; max-height:92vh; overflow-y:auto;">
+        <div id="printablePharmArea"></div>
+        <div class="no-print" style="margin-top:16px; display:flex; gap:10px; justify-content:center;">
+            <button type="button" class="btn btn-teal" onclick="window.print()">🖨️ طباعة الآن</button>
+            <button type="button" class="btn btn-gray" onclick="document.getElementById('printPharmModal').style.display='none'">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    var rxRecords = JSON.parse(localStorage.getItem('jumana_prescriptions') || '[]');
+    var patientsList = JSON.parse(localStorage.getItem('jumana_patients') || '[]');
+    var stockRecords = JSON.parse(localStorage.getItem('jumana_pharmacy_stock') || '[]');
+    var currentMedImgBase64 = '';
+    var activePharmacyName = localStorage.getItem('jumana_active_pharm_name') || 'صيدلية الجمعية المركزية';
+    var activePharmacistName = localStorage.getItem('jumana_active_pharmacist') || '';
+
+    document.getElementById('pharmacyNameInput').value = activePharmacyName;
+    document.getElementById('pharmacistNameInput').value = activePharmacistName;
+    document.getElementById('activePharmacyTitle').innerText = '💊 ' + activePharmacyName + (activePharmacistName ? ' — ص. ' + activePharmacistName : '');
+
+    document.getElementById('setPharmacyBtn').onclick = function() {
+        var pName = document.getElementById('pharmacyNameInput').value.trim();
+        var phUser = document.getElementById('pharmacistNameInput').value.trim();
+        if (!pName) return alert('يرجى إدخال اسم الصيدلية');
+        activePharmacyName = pName;
+        activePharmacistName = phUser;
+        localStorage.setItem('jumana_active_pharm_name', pName);
+        localStorage.setItem('jumana_active_pharmacist', phUser);
+        document.getElementById('activePharmacyTitle').innerText = '💊 ' + pName + (phUser ? ' — ص. ' + phUser : '');
+        document.getElementById('userNameDisplay').innerText = phUser || 'الصيدلي المسؤول';
+        document.getElementById('userRoleDisplay').innerText = pName;
+        alert('تم تثبيت بيانات الصيدلية والصيدلي بنجاح!');
+    };
+
+    document.getElementById('medImageInput').onchange = function(e) {
+        if (e.target.files && e.target.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(ev) { currentMedImgBase64 = ev.target.result; };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+    };
+
+    function dispensePrescription(rxId) {
+        var rx = rxRecords.find(function(x) { return x.id === rxId; }); if (!rx) return;
+        var pt = patientsList.find(function(p) { return p.id === rx.patient_id; }) || { full_name: '-', privileges: {} };
+        var discount = (pt.privileges && pt.privileges.meds) ? pt.privileges.meds : '100% مجاني';
+        if (!confirm('تأكيد صرف الوصفة للمراجع: ' + pt.full_name + '\nنسبة الامتياز والتخفيض المعتمدة: ' + discount + '\nباسم: ' + activePharmacyName)) return;
+
+        rx.pharmacy_status = 'dispensed';
+        rx.dispensed_by_pharmacy = activePharmacyName;
+        rx.dispensed_by_pharmacist = activePharmacistName || 'صيدلي الجمعية';
+        rx.applied_discount = discount;
+        rx.dispensed_date = new Date().toISOString().split('T')[0];
+
+        // خصم 1 من المخزون الفعلي للأدوية المطابقة إن وجدت
+        stockRecords.forEach(function(m) {
+            if (rx.medications && rx.medications.toLowerCase().includes(m.trade_name.toLowerCase()) && m.qty > 0) {
+                m.qty = Number(m.qty) - 1;
+            }
+        });
+
+        localStorage.setItem('jumana_prescriptions', JSON.stringify(rxRecords));
+        localStorage.setItem('jumana_pharmacy_stock', JSON.stringify(stockRecords));
+        renderPharmacyAll();
+        alert('✅ تم صرف العلاج وتوثيق التخفيض (' + discount + ') وتحديث المخزون الفعلي!');
+    }
+
+    function issuePartnerGuidance() {
+        var rxId = document.getElementById('guideRxSelect').value;
+        var partnerName = document.getElementById('partnerPharmacyName').value.trim();
+        var missingMed = document.getElementById('missingMedName').value.trim();
+        var notes = document.getElementById('guideNotesInput').value.trim();
+
+        if (!rxId || !partnerName || !missingMed) return alert('يرجى اختيار الوصفة وكتابة اسم الصيدلية الشريكة والدواء غير المتوفر');
+        var rx = rxRecords.find(function(x) { return x.id === rxId; }); if (!rx) return;
+        var pt = patientsList.find(function(p) { return p.id === rx.patient_id; }) || { full_name: '-', card_number: '-', privileges: {} };
+        var discount = (pt.privileges && pt.privileges.meds) ? pt.privileges.meds : '100% مجاني';
+
+        rx.pharmacy_status = 'guided';
+        rx.guided_pharmacy = partnerName;
+        rx.missing_med = missingMed;
+        rx.guide_notes = notes || ('يُصرف حسب الامتياز المعتمد: ' + discount);
+        rx.applied_discount = discount;
+
+        localStorage.setItem('jumana_prescriptions', JSON.stringify(rxRecords));
+        document.getElementById('partnerPharmacyName').value = '';
+        document.getElementById('missingMedName').value = '';
+        document.getElementById('guideNotesInput').value = '';
+        renderPharmacyAll();
+        printPharmacyDocument(rx.id, 'guide');
+    }
+    var pharmBarChartInst = null, pharmDoughnutChartInst = null;
+
+    function saveMedicationStock() {
+        var id = document.getElementById('medEditId').value;
+        var trade = document.getElementById('medTradeName').value.trim();
+        var qty = document.getElementById('medQty').value;
+        if (!trade || qty === '') return alert('يرجى إدخال الاسم التجاري للدواء والكمية الفعلية');
+
+        var sci = document.getElementById('medSciName').value.trim();
+        var dosage = document.getElementById('medDosage').value.trim();
+        var expiry = document.getElementById('medExpiry').value;
+        var loc = document.getElementById('medPharmacyLocation').value.trim() || activePharmacyName;
+
+        if (id) {
+            var idx = stockRecords.findIndex(function(x) { return x.id === id; });
+            if (idx !== -1) {
+                stockRecords[idx].trade_name = trade;
+                stockRecords[idx].sci_name = sci;
+                stockRecords[idx].dosage = dosage;
+                stockRecords[idx].qty = Number(qty);
+                stockRecords[idx].expiry_date = expiry;
+                stockRecords[idx].pharmacy_name = loc;
+                if (currentMedImgBase64) stockRecords[idx].image = currentMedImgBase64;
+            }
+        } else {
+            stockRecords.unshift({
+                id: 'med_' + Date.now(),
+                trade_name: trade,
+                sci_name: sci,
+                dosage: dosage,
+                qty: Number(qty),
+                expiry_date: expiry,
+                pharmacy_name: loc,
+                image: currentMedImgBase64 || 'logo.png'
+            });
+        }
+        localStorage.setItem('jumana_pharmacy_stock', JSON.stringify(stockRecords));
+        resetMedForm(); renderPharmacyAll();
+        alert('تم حفظ الدواء في المخزون الفعلي بنجاح!');
+    }
+
+    function resetMedForm() {
+        ['medEditId', 'medTradeName', 'medSciName', 'medDosage', 'medQty', 'medExpiry', 'medPharmacyLocation', 'medImageInput'].forEach(function(k) {
+            document.getElementById(k).value = '';
+        });
+        currentMedImgBase64 = '';
+        document.getElementById('stockFormTitle').innerText = '📦 إضافة / تعديل دواء في المخزون الفعلي';
+    }
+
+    function editMedicationStock(id) {
+        var m = stockRecords.find(function(x) { return x.id === id; }); if (!m) return;
+        document.getElementById('medEditId').value = m.id;
+        document.getElementById('medTradeName').value = m.trade_name;
+        document.getElementById('medSciName').value = m.sci_name || '';
+        document.getElementById('medDosage').value = m.dosage || '';
+        document.getElementById('medQty').value = m.qty;
+        document.getElementById('medExpiry').value = m.expiry_date || '';
+        document.getElementById('medPharmacyLocation').value = m.pharmacy_name || '';
+        document.getElementById('stockFormTitle').innerText = '✏️ تعديل الدواء: ' + m.trade_name;
+        window.scrollTo({ top: document.getElementById('stockFormTitle').offsetTop - 20, behavior: 'smooth' });
+    }
+
+    function deleteMedicationStock(id) {
+        if (!confirm('هل أنت متأكد من حذف هذا الدواء من المخزون؟')) return;
+        stockRecords = stockRecords.filter(function(x) { return x.id !== id; });
+        localStorage.setItem('jumana_pharmacy_stock', JSON.stringify(stockRecords));
+        renderPharmacyAll();
+    }
+
+    function printPharmacyDocument(rxId, docType) {
+        var rx = rxRecords.find(function(x) { return x.id === rxId; }); if (!rx) return;
+        var pt = patientsList.find(function(p) { return p.id === rx.patient_id; }) || { full_name: '-', card_number: '-', privileges: {} };
+        var discount = rx.applied_discount || ((pt.privileges && pt.privileges.meds) ? pt.privileges.meds : '100% مجاني');
+        var area = document.getElementById('printablePharmArea');
+
+        if (docType === 'guide') {
+            area.innerHTML = '<div style="border:2px solid #d97706; border-radius:14px; padding:22px; font-family:Cairo,Tahoma;">' +
+                '<div style="text-align:center; border-bottom:2px solid #d97706; padding-bottom:10px; margin-bottom:14px;">' +
+                '<h2 style="margin:0; color:#0f766e;">جمعية جمانة الإنسانية</h2>' +
+                '<strong style="color:#b45309;">🧭 قسيمة إرشاد وتوجيه لصيدلية شريكة معتمدة</strong></div>' +
+                '<p><strong>التاريخ:</strong> ' + new Date().toISOString().split('T')[0] + ' | <strong>رقم بطاقة المراجع:</strong> ' + pt.card_number + '</p>' +
+                '<p><strong>اسم المراجع:</strong> ' + pt.full_name + ' | <strong>نسبة الامتياز والتخفيض المعتمدة:</strong> <span style="color:#0f766e; font-weight:bold;">' + discount + '</span></p>' +
+                '<p><strong>العيادة والطبيب المعالج:</strong> ' + rx.clinic_name + ' (' + rx.doctor_name + ')</p>' +
+                '<div style="background:#fffbeb; border:1px solid #fcd34d; padding:14px; border-radius:8px; margin:12px 0;">' +
+                '<p style="margin:4px 0;"><strong>الصيدلية الشريكة المُوَجَّه إليها:</strong> ' + (rx.guided_pharmacy || '-') + '</p>' +
+                '<p style="margin:4px 0;"><strong>العلاج المطلوب صرفه:</strong> ' + (rx.missing_med || rx.medications) + '</p>' +
+                '<p style="margin:4px 0;"><strong>ملاحظات الصيدلية:</strong> ' + (rx.guide_notes || '-') + '</p></div>' +
+                '<div style="margin-top:18px; text-align:left; font-size:0.85rem;">توقيع وختم: <strong>' + activePharmacyName + '</strong></div></div>';
+        } else {
+            area.innerHTML = '<div style="border:2px solid #0f766e; border-radius:14px; padding:22px; font-family:Cairo,Tahoma;">' +
+                '<div style="text-align:center; border-bottom:2px solid #0f766e; padding-bottom:10px; margin-bottom:14px;">' +
+                '<h2 style="margin:0; color:#0f766e;">جمعية جمانة الإنسانية</h2>' +
+                '<strong style="color:#059669;">💊 إيصال صرف علاج رسمي — ' + (rx.dispensed_by_pharmacy || activePharmacyName) + '</strong></div>' +
+                '<p><strong>تاريخ الصرف:</strong> ' + (rx.dispensed_date || rx.date) + ' | <strong>رقم البطاقة:</strong> ' + pt.card_number + '</p>' +
+                '<p><strong>اسم المراجع:</strong> ' + pt.full_name + ' | <strong>التخفيض المطبق:</strong> <span style="color:#16a34a; font-weight:bold;">' + discount + '</span></p>' +
+                '<p><strong>العيادة والطبيب:</strong> ' + rx.clinic_name + ' — ' + rx.doctor_name + '</p>' +
+                '<div style="background:#f8fafc; border:1px solid #cbd5e1; padding:14px; border-radius:8px; margin:12px 0; white-space:pre-line;"><strong>العلاج المصروف:</strong><br>' + rx.medications + '</div>' +
+                '<div style="margin-top:18px; text-align:left; font-size:0.85rem;">الصيدلي المنفذ: <strong>' + (rx.dispensed_by_pharmacist || activePharmacistName || '-') + '</strong></div></div>';
+        }
+        document.getElementById('printPharmModal').style.display = 'flex';
+    }
+    function printFullStockInventory() {
+        var area = document.getElementById('printablePharmArea');
+        var rowsHtml = '';
+        stockRecords.forEach(function(m) {
+            rowsHtml += '<tr><td style="border:1px solid #cbd5e1; padding:8px;">' + m.trade_name + '</td><td style="border:1px solid #cbd5e1; padding:8px;">' + (m.dosage || '-') + '</td><td style="border:1px solid #cbd5e1; padding:8px;">' + m.qty + '</td><td style="border:1px solid #cbd5e1; padding:8px;">' + (m.expiry_date || '-') + '</td><td style="border:1px solid #cbd5e1; padding:8px;">' + (m.pharmacy_name || activePharmacyName) + '</td></tr>';
+        });
+        if (!rowsHtml) rowsHtml = '<tr><td colspan="5" style="text-align:center; padding:12px;">لا توجد أدوية مسجلة بالمخزون</td></tr>';
+        area.innerHTML = '<div style="font-family:Cairo,Tahoma; padding:10px;"><h2 style="text-align:center; color:#0f766e; margin:0 0 6px;">جمعية جمانة الإنسانية</h2><p style="text-align:center; margin:0 0 14px; font-weight:bold;">كشف جرد المخزون الفعلي للصيدلية (' + activePharmacyName + ')</p><table style="width:100%; border-collapse:collapse; font-size:0.85rem;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1; padding:8px;">الدواء</th><th style="border:1px solid #cbd5e1; padding:8px;">الجرعة</th><th style="border:1px solid #cbd5e1; padding:8px;">الكمية</th><th style="border:1px solid #cbd5e1; padding:8px;">تاريخ النفاذ</th><th style="border:1px solid #cbd5e1; padding:8px;">الصيدلية</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+        document.getElementById('printPharmModal').style.display = 'flex';
+    }
+
+    function renderPharmacyAll() {
+        var qRx = document.getElementById('searchIncomingRx').value.toLowerCase();
+        var qMed = document.getElementById('searchMedInput').value.toLowerCase();
+        var today = new Date().toISOString().split('T')[0];
+
+        var cPending = 0, cDisp = 0, cGuided = 0;
+        rxRecords.forEach(function(r) {
+            if (r.pharmacy_status === 'dispensed') cDisp++;
+            else if (r.pharmacy_status === 'guided') cGuided++;
+            else cPending++;
+        });
+
+        var cLow = 0, cExp = 0, cOk = 0;
+        stockRecords.forEach(function(m) {
+            if (m.expiry_date && m.expiry_date < today) cExp++;
+            else if (Number(m.qty) < 10) cLow++;
+            else cOk++;
+        });
+
+        document.getElementById('phKpiPending').innerText = cPending;
+        document.getElementById('phKpiDispensed').innerText = cDisp;
+        document.getElementById('phKpiGuided').innerText = cGuided;
+        document.getElementById('phKpiStock').innerText = stockRecords.length;
+        document.getElementById('phKpiLow').innerText = cLow;
+
+        var guideSel = document.getElementById('guideRxSelect');
+        guideSel.innerHTML = '<option value="">-- اختر الوصفة الواردة --</option>';
+        rxRecords.forEach(function(r) {
+            var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '-' };
+            var opt = document.createElement('option');
+            opt.value = r.id;
+            opt.textContent = pt.full_name + ' — ' + r.clinic_name + ' (' + r.date + ')';
+            guideSel.appendChild(opt);
+        });
+        var rxBody = document.getElementById('incomingRxTableBody'); rxBody.innerHTML = '';
+        var filteredRx = rxRecords.filter(function(r) {
+            var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '' };
+            return pt.full_name.toLowerCase().includes(qRx) || (r.clinic_name || '').toLowerCase().includes(qRx);
+        });
+
+        if (!filteredRx.length) {
+            var tr0 = document.createElement('tr'); var td0 = document.createElement('td');
+            td0.colSpan = 7; td0.style.cssText = 'text-align:center; color:var(--muted); padding:20px;';
+            td0.innerText = 'لا توجد وصفات واردة من العيادات حالياً';
+            tr0.appendChild(td0); rxBody.appendChild(tr0);
+        }
+
+        filteredRx.forEach(function(r) {
+            var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '-', privileges: {} };
+            var discount = (pt.privileges && pt.privileges.meds) ? pt.privileges.meds : '100% مجاني';
+            var matchedMeds = stockRecords.filter(function(m) {
+                return r.medications && r.medications.toLowerCase().includes(m.trade_name.toLowerCase()) && m.image && m.image !== 'logo.png';
+            });
+
+            var tr = document.createElement('tr');
+            var c1 = document.createElement('td'); c1.innerText = r.date;
+            var c2 = document.createElement('td'); c2.innerHTML = '<strong>' + pt.full_name + '</strong><br><span class="badge badge-blue">امتياز العلاج: ' + discount + '</span>';
+            var c3 = document.createElement('td'); c3.innerHTML = '<strong>' + (r.clinic_name || '-') + '</strong><br><small>' + (r.doctor_name || '-') + '</small>';
+            var c4 = document.createElement('td'); c4.innerHTML = '<strong>' + r.diagnosis + '</strong><br><small style="white-space:pre-line;">' + r.medications + '</small>';
+            var c5 = document.createElement('td');
+            if (matchedMeds.length) {
+                matchedMeds.forEach(function(mm) {
+                    var im = document.createElement('img'); im.src = mm.image; im.className = 'med-thumb'; im.title = mm.trade_name;
+                    c5.appendChild(im);
+                });
+            } else {
+                c5.innerHTML = '<small style="color:var(--muted);">-</small>';
+            }
+
+            var c6 = document.createElement('td');
+            if (r.pharmacy_status === 'dispensed') {
+                c6.innerHTML = '<span class="badge badge-green">تم الصرف ✅</span><br><small>' + (r.dispensed_by_pharmacy || '') + '</small>';
+            } else if (r.pharmacy_status === 'guided') {
+                c6.innerHTML = '<span class="badge badge-blue">مُحَوَّل لصيدلية شريكة 🧭</span><br><small>' + (r.guided_pharmacy || '') + '</small>';
+            } else {
+                c6.innerHTML = '<span class="badge badge-yellow">بانتظار الصرف ⏳</span>';
+            }
+
+            var c7 = document.createElement('td');
+            var wrap = document.createElement('div'); wrap.className = 'action-btns';
+            if (r.pharmacy_status !== 'dispensed') {
+                var bDisp = document.createElement('button'); bDisp.className = 'btn-sm'; bDisp.style.background = '#16a34a'; bDisp.innerText = '✅ صرف'; bDisp.onclick = function() { dispensePrescription(r.id); };
+                wrap.appendChild(bDisp);
+            }
+            var bPrint = document.createElement('button'); bPrint.className = 'btn-sm'; bPrint.style.background = '#0284c7'; bPrint.innerText = '🖨️ طباعة';
+            bPrint.onclick = function() { printPharmacyDocument(r.id, r.pharmacy_status === 'guided' ? 'guide' : 'dispense'); };
+            wrap.appendChild(bPrint);
+            c7.appendChild(wrap);
+
+            [c1, c2, c3, c4, c5, c6, c7].forEach(function(cell) { tr.appendChild(cell); });
+            rxBody.appendChild(tr);
+        });
+        var stBody = document.getElementById('pharmacyStockTableBody'); stBody.innerHTML = '';
+        var filteredStock = stockRecords.filter(function(m) {
+            return m.trade_name.toLowerCase().includes(qMed) || (m.pharmacy_name || '').toLowerCase().includes(qMed);
+        });
+
+        if (!filteredStock.length) {
+            var trS = document.createElement('tr'); var tdS = document.createElement('td');
+            tdS.colSpan = 7; tdS.style.cssText = 'text-align:center; color:var(--muted); padding:20px;';
+            tdS.innerText = 'المخزون الفعلي فارغ حالياً — أضف الأدوية المتوفرة من النموذج أعلاه';
+            trS.appendChild(tdS); stBody.appendChild(trS);
+        }
+
+        filteredStock.forEach(function(m) {
+            var tr = document.createElement('tr');
+            var c1 = document.createElement('td');
+            var im = document.createElement('img'); im.src = m.image || 'logo.png'; im.className = 'med-thumb';
+            c1.appendChild(im);
+            var c2 = document.createElement('td'); c2.innerHTML = '<strong>' + m.trade_name + '</strong><br><small style="color:var(--muted);">' + (m.sci_name || '') + '</small>';
+            var c3 = document.createElement('td'); c3.innerText = m.dosage || '-';
+            var c4 = document.createElement('td');
+            c4.innerHTML = Number(m.qty) < 10 ? '<span class="badge badge-red">' + m.qty + ' (ناقص)</span>' : '<span class="badge badge-green">' + m.qty + '</span>';
+            var c5 = document.createElement('td'); c5.innerText = m.expiry_date || '-';
+            var c6 = document.createElement('td'); c6.innerText = m.pharmacy_name || activePharmacyName;
+            var c7 = document.createElement('td');
+            var bEd = document.createElement('button'); bEd.className = 'btn btn-warning'; bEd.innerText = '✏️'; bEd.onclick = function() { editMedicationStock(m.id); };
+            var bDl = document.createElement('button'); bDl.className = 'btn btn-danger'; bDl.innerText = '🗑️'; bDl.onclick = function() { deleteMedicationStock(m.id); };
+            c7.appendChild(bEd); c7.appendChild(document.createTextNode(' ')); c7.appendChild(bDl);
+
+            [c1, c2, c3, c4, c5, c6, c7].forEach(function(cell) { tr.appendChild(cell); });
+            stBody.appendChild(tr);
+        });
+
+        if (pharmBarChartInst) pharmBarChartInst.destroy();
+        pharmBarChartInst = new Chart(document.getElementById('pharmRxBarChart'), {
+            type: 'bar',
+            data: { labels: ['تم الصرف', 'مُحَوَّل لصيدلية شريكة', 'بانتظار الصرف'], datasets: [{ label: 'العدد', data: [cDisp, cGuided, cPending], backgroundColor: ['#16a34a', '#0284c7', '#f59e0b'], borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+
+        if (pharmDoughnutChartInst) pharmDoughnutChartInst.destroy();
+        pharmDoughnutChartInst = new Chart(document.getElementById('pharmStockDoughnutChart'), {
+            type: 'doughnut',
+            data: { labels: ['متوفر جيداً', 'نواقص (< 10)', 'منتهي الصلاحية'], datasets: [{ data: [cOk, cLow, cExp], backgroundColor: ['#0d9488', '#f59e0b', '#dc2626'] }] },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    document.getElementById('saveMedBtn').onclick = saveMedicationStock;
+    document.getElementById('resetMedBtn').onclick = resetMedForm;
+    document.getElementById('issueGuideBtn').onclick = issuePartnerGuidance;
+    document.getElementById('printStockBtn').onclick = printFullStockInventory;
+    document.getElementById('searchIncomingRx').oninput = renderPharmacyAll;
+    document.getElementById('searchMedInput').oninput = renderPharmacyAll;
+
+    renderPharmacyAll();
+</script>
+</body>
+</html>

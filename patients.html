@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المراجعون والبطاقة الصحية | جمعية جمانة الإنسانية</title>
+    <script src="supabase-config.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <script>
+        var h = "https://";
+        document.write('<li'+'nk rel="stylesheet" href="'+h+'cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.0/index.min.css">');
+        document.write('<scr'+'ipt src="'+h+'cdn.jsdelivr.net/npm/chart.js"></scr'+'ipt>');
+    </script>
+    <style>
+        /* المقاس القياسي الحقيقي للبطاقة CR80: 85.6mm × 54mm */
+        .id-card-real {
+            width: 85.6mm;
+            height: 54mm;
+            margin: 0 auto;
+            border-radius: 3.2mm;
+            overflow: hidden;
+            border: 1.5px solid var(--teal-dark);
+            background: #ffffff;
+            box-shadow: 0 10px 25px rgba(13, 148, 136, 0.16);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .id-card-top {
+            background: linear-gradient(135deg, var(--teal-dark), var(--blue));
+            color: #ffffff;
+            padding: 2mm 3.5mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 7.5pt;
+        }
+        .id-card-top strong { font-size: 8.5pt; }
+        .id-card-mid {
+            padding: 2.2mm 3.5mm;
+            display: flex;
+            gap: 2.5mm;
+            align-items: center;
+            flex: 1;
+        }
+        .id-photo {
+            width: 18mm;
+            height: 23mm;
+            border-radius: 2mm;
+            object-fit: cover;
+            border: 1px solid var(--teal);
+            background: #f1f5f9;
+            flex-shrink: 0;
+        }
+        .id-details { flex: 1; text-align: right; font-size: 6.8pt; line-height: 1.45; }
+        .id-details p { margin: 0; }
+        .id-qr-box {
+            width: 16mm;
+            height: 16mm;
+            border: 1px dashed var(--teal);
+            border-radius: 1.5mm;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5.5pt;
+            color: var(--teal-dark);
+            text-align: center;
+            background: var(--teal-soft);
+            flex-shrink: 0;
+        }
+        .id-privileges-strip {
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            padding: 1.2mm 2.5mm;
+            font-size: 5.6pt;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            justify-content: center;
+        }
+        .priv-tag {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 0.4mm 1.5mm;
+            border-radius: 1mm;
+            font-weight: 700;
+        }
+        .id-card-bot {
+            background: var(--teal-dark);
+            color: #ffffff;
+            padding: 1.2mm 3mm;
+            font-size: 5.8pt;
+            text-align: center;
+            font-weight: 700;
+        }
+        .privileges-box {
+            margin-top: 14px;
+            background: #f0fdfa;
+            border: 1.5px solid #99f6e4;
+            border-radius: 12px;
+            padding: 14px;
+        }
+        .privileges-box h4 { margin: 0 0 10px; color: var(--teal-dark); font-size: 0.92rem; }
+        .priv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printableCardArea, #printableCardArea * { visibility: visible; }
+            #printableCardArea { position: fixed; top: 10mm; right: 10mm; margin: 0; }
+            .id-card-real { box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="brand-box">
+            <div class="brand-logo"><img id="sidebarLogo" class="dynamic-logo" src="logo.png" alt="شعار الجمعية"></div>
+            <h2>جمعية جمانة الإنسانية</h2>
+            <small>المنظومة الصحية والمختبرية المتكاملة</small>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="home.html" class="nav-link">📊 لوحة القيادة والمخططات</a>
+            <a href="patients.html" class="nav-link active">🪪 المراجعون والكارت الطبي</a>
+            <a href="doctors.html" class="nav-link">🩺 الأطباء والوصفات الطبية</a>
+            <a href="lab.html" class="nav-link">🔬 المختبر والأشعة والمفراس</a>
+            <a href="pharmacy.html" class="nav-link">💊 الصيدلية والصيادلة</a>
+            <a href="staff.html" class="nav-link">👥 الموظفون والصلاحيات</a>
+            <a href="reports.html" class="nav-link">📑 مركز التقارير الشاملة</a>
+            <a href="settings.html" class="nav-link">⚙️ الإعدادات والشركاء</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <strong id="userNameDisplay">مدير النظام العام</strong>
+                <span id="userRoleDisplay">الإدارة المركزية</span>
+            </div>
+            <button type="button" class="btn-logout">🚪 تسجيل الخروج</button>
+            <div class="dev-sign">إعداد وتصميم: <strong>Eng Mohannad Naieem</strong></div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <h1>إدارة المراجعين، الامتيازات، وإصدار البطاقة الصحية</h1>
+            <span class="badge badge-green">● الاستعلامات والتسجيل</span>
+        </header>
+
+        <section class="kpi-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="kpi-box">
+                <div class="kpi-info"><span>إجمالي المراجعين المسجلين</span><strong id="ptTotal">0</strong></div>
+                <div class="kpi-icon" style="background:#f0fdfa; color:#0d9488;">🪪</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>البطاقات النشطة والفعالة</span><strong id="ptActive">0</strong></div>
+                <div class="kpi-icon" style="background:#dcfce7; color:#16a34a;">✅</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>البطاقات منتهية الصلاحية</span><strong id="ptExpired">0</strong></div>
+                <div class="kpi-icon" style="background:#fee2e2; color:#dc2626;">⚠️</div>
+            </div>
+        </section>
+        <!-- نموذج تسجيل المراجع والامتيازات + البطاقة الصحية بالحجم الحقيقي -->
+        <section class="grid-2">
+            <div class="panel-card">
+                <div class="panel-header"><h3>📝 بيانات المراجع وتحديد الامتيازات الصحية</h3></div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>الاسم الكامل للمراجع *</label>
+                        <input type="text" id="ptName" placeholder="الاسم الرباعي للمراجع">
+                    </div>
+                    <div class="form-group">
+                        <label>سنة الميلاد (المواليد)</label>
+                        <input type="text" id="ptBirth" placeholder="مثال: 1985">
+                    </div>
+                    <div class="form-group">
+                        <label>الجنس</label>
+                        <select id="ptGender">
+                            <option value="ذكر">ذكر</option>
+                            <option value="أنثى">أنثى</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>رقم الهاتف</label>
+                        <input type="text" id="ptPhone" placeholder="077XXXXXXXX">
+                    </div>
+                    <div class="form-group">
+                        <label>العنوان السكني</label>
+                        <input type="text" id="ptAddress" placeholder="المحافظة / المنطقة">
+                    </div>
+                    <div class="form-group">
+                        <label>الطبيب المختص (للمتابعة)</label>
+                        <select id="ptDoctor">
+                            <option value="">-- اختر الطبيب المعالج --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>تاريخ الإصدار</label>
+                        <input type="date" id="ptIssue">
+                    </div>
+                    <div class="form-group">
+                        <label>تاريخ الانتهاء</label>
+                        <input type="date" id="ptExpiry">
+                    </div>
+                    <div class="form-group">
+                        <label>الصورة الشخصية للمراجع</label>
+                        <input type="file" id="ptPhotoInput" accept="image/*">
+                    </div>
+                </div>
+
+                <!-- قسم تحديد الامتيازات ونسبة الشمول لكل خدمة -->
+                <div class="privileges-box">
+                    <h4>🎖️ تحديد امتيازات ونسبة شمول المراجع (المجانية / التخفيض):</h4>
+                    <div class="priv-grid">
+                        <div class="form-group">
+                            <label>المراجعة والكشف</label>
+                            <select id="privConsult">
+                                <option value="100% مجاني">100% مجاني</option>
+                                <option value="75% تخفيض">75% تخفيض</option>
+                                <option value="50% تخفيض">50% تخفيض</option>
+                                <option value="25% تخفيض">25% تخفيض</option>
+                                <option value="0% غير مشمول">0% غير مشمول</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>العلاج والصيدلية</label>
+                            <select id="privMeds">
+                                <option value="100% مجاني">100% مجاني</option>
+                                <option value="75% تخفيض">75% تخفيض</option>
+                                <option value="50% تخفيض">50% تخفيض</option>
+                                <option value="25% تخفيض">25% تخفيض</option>
+                                <option value="0% غير مشمول">0% غير مشمول</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>التحليلات المرضية</label>
+                            <select id="privLab">
+                                <option value="100% مجاني">100% مجاني</option>
+                                <option value="75% تخفيض">75% تخفيض</option>
+                                <option value="50% تخفيض">50% تخفيض</option>
+                                <option value="25% تخفيض">25% تخفيض</option>
+                                <option value="0% غير مشمول">0% غير مشمول</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>الأشعة والسونار</label>
+                            <select id="privXray">
+                                <option value="100% مجاني">100% مجاني</option>
+                                <option value="75% تخفيض">75% تخفيض</option>
+                                <option value="50% تخفيض">50% تخفيض</option>
+                                <option value="25% تخفيض">25% تخفيض</option>
+                                <option value="0% غير مشمول">0% غير مشمول</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>التخطيط (ECG / EEG)</label>
+                            <select id="privEcg">
+                                <option value="100% مجاني">100% مجاني</option>
+                                <option value="75% تخفيض">75% تخفيض</option>
+                                <option value="50% تخفيض">50% تخفيض</option>
+                                <option value="25% تخفيض">25% تخفيض</option>
+                                <option value="0% غير مشمول">0% غير مشمول</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>المفراس والرنين</label>
+                            <select id="privCt">
+                                <option value="100% مجاني">100% مجاني</option>
+                                <option value="75% تخفيض">75% تخفيض</option>
+                                <option value="50% تخفيض">50% تخفيض</option>
+                                <option value="25% تخفيض">25% تخفيض</option>
+                                <option value="0% غير مشمول">0% غير مشمول</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-teal" id="savePtBtn">💾 حفظ وإصدار البطاقة</button>
+                    <button type="button" class="btn btn-gray" id="resetPtBtn">جديد / إلغاء</button>
+                </div>
+            </div>
+
+            <!-- البطاقة الصحية بالمقاس القياسي الحقيقي CR80 (85.6mm × 54mm) -->
+            <div class="panel-card" style="text-align:center;">
+                <div class="panel-header">
+                    <h3>🪪 البطاقة الصحية (المقاس القياسي الحقيقي)</h3>
+                    <button type="button" class="btn btn-blue" onclick="window.print()">🖨️ طباعة البطاقة مباشرة</button>
+                </div>
+
+                <div id="printableCardArea" style="padding:10px 0;">
+                    <div class="id-card-real">
+                        <div class="id-card-top">
+                            <strong>جمعية جمانة الإنسانية</strong>
+                            <span>البطاقة الصحية للمراجع</span>
+                        </div>
+                        <div class="id-card-mid">
+                            <img src="logo.png" class="id-photo" alt="صورة المراجع">
+                            <div class="id-details">
+                                <p><strong>الاسم:</strong> <span id="cardName">-</span></p>
+                                <p><strong>المواليد:</strong> <span id="cardBirth">-</span> | <strong>الجنس:</strong> <span id="cardGender">ذكر</span></p>
+                                <p><strong>رقم البطاقة:</strong> <span style="color:var(--teal-dark); font-weight:800;">JUM-AUTO</span></p>
+                                <p><strong>الإصدار:</strong> <span id="cardIssue">-</span> | <strong>الانتهاء:</strong> <span id="cardExpiry">-</span></p>
+                            </div>
+                            <div class="id-qr-box">رمز المسح الذكي</div>
+                        </div>
+                        <div class="id-privileges-strip" id="cardPrivilegesStrip">
+                            <span class="priv-tag">المراجعة: 100%</span>
+                            <span class="priv-tag">العلاج: 100%</span>
+                            <span class="priv-tag">المختبر: 100%</span>
+                            <span class="priv-tag">الأشعة: 100%</span>
+                            <span class="priv-tag">التخطيط: 100%</span>
+                            <span class="priv-tag">المفراس: 100%</span>
+                        </div>
+                        <div class="id-card-bot">تُبرز هذه البطاقة عند المراجعة للاستفادة من الامتيازات المحددة أعلاه</div>
+                    </div>
+                </div>
+                <small style="color:var(--muted); display:block; margin-top:8px;">الأبعاد القياسية للبطاقة: 85.6 ملم × 54 ملم (جاهزة للطباعة المباشرة)</small>
+            </div>
+        </section>
+        <!-- جدول سجل المراجعين وامتيازاتهم -->
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3>سجل المراجعين والبطاقات والامتيازات الصادرة</h3>
+                <input type="text" id="searchPt" placeholder="🔍 ابحث بالاسم أو رقم البطاقة..." style="width:280px;">
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>رقم البطاقة</th>
+                            <th>الاسم الكامل</th>
+                            <th>المواليد / الجنس</th>
+                            <th>الامتيازات المعتمدة</th>
+                            <th>الصلاحية</th>
+                            <th>الحالة</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patientsTableBody">
+                        <tr>
+                            <td colspan="7" style="text-align:center; color:var(--muted); padding:20px;">لا يوجد مراجعون مسجلون حالياً — ستظهر السجلات الحقيقية فور الربط</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- مخططات المراجعين -->
+        <section class="charts-grid">
+            <div class="panel-card">
+                <div class="panel-header"><h3>📊 حالة بطاقات المراجعين</h3></div>
+                <div class="chart-box"><canvas id="ptStatusChart"></canvas></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header"><h3>👥 توزيع المراجعين حسب الجنس</h3></div>
+                <div class="chart-box"><canvas id="ptGenderChart"></canvas></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+
+<script>
+    var patientsRecords = JSON.parse(localStorage.getItem('jumana_patients') || '[]');
+    var doctorsRecords = JSON.parse(localStorage.getItem('jumana_doctors') || '[]');
+    var currentPtPhotoBase64 = '';
+    var editingPtId = '';
+
+    var todayStr = new Date().toISOString().split('T')[0];
+    var nextYearStr = new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0];
+    document.getElementById('ptIssue').value = todayStr;
+    document.getElementById('ptExpiry').value = nextYearStr;
+
+    function fillDoctorsList() {
+        var sel = document.getElementById('ptDoctor');
+        sel.innerHTML = '<option value="">-- اختر الطبيب المعالج --</option>';
+        doctorsRecords.forEach(function(d) {
+            var opt = document.createElement('option');
+            opt.value = d.id;
+            opt.textContent = d.full_name;
+            sel.appendChild(opt);
+        });
+    }
+
+    function updateLiveCardPreview() {
+        document.getElementById('cardName').innerText = document.getElementById('ptName').value || '-';
+        document.getElementById('cardBirth').innerText = document.getElementById('ptBirth').value || '-';
+        document.getElementById('cardGender').innerText = document.getElementById('ptGender').value;
+        document.getElementById('cardIssue').innerText = document.getElementById('ptIssue').value || todayStr;
+        document.getElementById('cardExpiry').innerText = document.getElementById('ptExpiry').value || nextYearStr;
+
+        var pConsult = document.getElementById('privConsult').value.split(' ')[0];
+        var pMeds = document.getElementById('privMeds').value.split(' ')[0];
+        var pLab = document.getElementById('privLab').value.split(' ')[0];
+        var pXray = document.getElementById('privXray').value.split(' ')[0];
+        var pEcg = document.getElementById('privEcg').value.split(' ')[0];
+        var pCt = document.getElementById('privCt').value.split(' ')[0];
+
+        var strip = document.getElementById('cardPrivilegesStrip');
+        strip.innerHTML =
+            '<span class="priv-tag">المراجعة: ' + pConsult + '</span>' +
+            '<span class="priv-tag">العلاج: ' + pMeds + '</span>' +
+            '<span class="priv-tag">المختبر: ' + pLab + '</span>' +
+            '<span class="priv-tag">الأشعة: ' + pXray + '</span>' +
+            '<span class="priv-tag">التخطيط: ' + pEcg + '</span>' +
+            '<span class="priv-tag">المفراس: ' + pCt + '</span>';
+    }
+
+    ['ptName', 'ptBirth', 'ptGender', 'ptIssue', 'ptExpiry', 'privConsult', 'privMeds', 'privLab', 'privXray', 'privEcg', 'privCt'].forEach(function(id) {
+        var el = document.getElementById(id);
+        el.oninput = updateLiveCardPreview;
+        el.onchange = updateLiveCardPreview;
+    });
+
+    document.getElementById('ptPhotoInput').onchange = function(e) {
+        if (e.target.files && e.target.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(ev) {
+                currentPtPhotoBase64 = ev.target.result;
+                document.querySelector('.id-photo').src = currentPtPhotoBase64;
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+    };
+    var statusChartInst = null, genderChartInst = null;
+
+    function savePatientRecord() {
+        var name = document.getElementById('ptName').value.trim();
+        if (!name) return alert('يرجى إدخال الاسم الكامل للمراجع');
+
+        var privilegesObj = {
+            consult: document.getElementById('privConsult').value,
+            meds: document.getElementById('privMeds').value,
+            lab: document.getElementById('privLab').value,
+            xray: document.getElementById('privXray').value,
+            ecg: document.getElementById('privEcg').value,
+            ct: document.getElementById('privCt').value
+        };
+
+        if (editingPtId) {
+            var idx = patientsRecords.findIndex(function(x) { return x.id === editingPtId; });
+            if (idx !== -1) {
+                patientsRecords[idx].full_name = name;
+                patientsRecords[idx].birth_year = document.getElementById('ptBirth').value.trim();
+                patientsRecords[idx].gender = document.getElementById('ptGender').value;
+                patientsRecords[idx].phone = document.getElementById('ptPhone').value.trim();
+                patientsRecords[idx].address = document.getElementById('ptAddress').value.trim();
+                patientsRecords[idx].doctor_id = document.getElementById('ptDoctor').value;
+                patientsRecords[idx].issue_date = document.getElementById('ptIssue').value;
+                patientsRecords[idx].expiry_date = document.getElementById('ptExpiry').value;
+                patientsRecords[idx].privileges = privilegesObj;
+                if (currentPtPhotoBase64) patientsRecords[idx].photo = currentPtPhotoBase64;
+            }
+        } else {
+            var cardNum = 'JUM-' + Math.floor(1000 + Math.random() * 9000);
+            patientsRecords.unshift({
+                id: 'pt_' + Date.now(),
+                card_number: cardNum,
+                full_name: name,
+                birth_year: document.getElementById('ptBirth').value.trim(),
+                gender: document.getElementById('ptGender').value,
+                phone: document.getElementById('ptPhone').value.trim(),
+                address: document.getElementById('ptAddress').value.trim(),
+                doctor_id: document.getElementById('ptDoctor').value,
+                issue_date: document.getElementById('ptIssue').value,
+                expiry_date: document.getElementById('ptExpiry').value,
+                privileges: privilegesObj,
+                photo: currentPtPhotoBase64 || 'logo.png'
+            });
+        }
+
+        localStorage.setItem('jumana_patients', JSON.stringify(patientsRecords));
+        resetPatientForm();
+        renderPatientsPage();
+        alert('تم حفظ بيانات المراجع وإصدار البطاقة الصحية بنجاح!');
+    }
+
+    function resetPatientForm() {
+        editingPtId = '';
+        currentPtPhotoBase64 = '';
+        ['ptName', 'ptBirth', 'ptPhone', 'ptAddress', 'ptPhotoInput'].forEach(function(id) {
+            document.getElementById(id).value = '';
+        });
+        document.getElementById('ptIssue').value = todayStr;
+        document.getElementById('ptExpiry').value = nextYearStr;
+        document.querySelector('.id-photo').src = 'logo.png';
+        document.getElementById('savePtBtn').innerText = '💾 حفظ وإصدار البطاقة';
+        updateLiveCardPreview();
+    }
+
+    function loadCardForPrintOrEdit(id, autoPrint) {
+        var p = patientsRecords.find(function(x) { return x.id === id; }); if (!p) return;
+        editingPtId = autoPrint ? '' : p.id;
+        document.getElementById('ptName').value = p.full_name;
+        document.getElementById('ptBirth').value = p.birth_year || '';
+        document.getElementById('ptGender').value = p.gender || 'ذكر';
+        document.getElementById('ptPhone').value = p.phone || '';
+        document.getElementById('ptAddress').value = p.address || '';
+        document.getElementById('ptDoctor').value = p.doctor_id || '';
+        document.getElementById('ptIssue').value = p.issue_date || todayStr;
+        document.getElementById('ptExpiry').value = p.expiry_date || nextYearStr;
+
+        var pr = p.privileges || {};
+        document.getElementById('privConsult').value = pr.consult || '100% مجاني';
+        document.getElementById('privMeds').value = pr.meds || '100% مجاني';
+        document.getElementById('privLab').value = pr.lab || '100% مجاني';
+        document.getElementById('privXray').value = pr.xray || '100% مجاني';
+        document.getElementById('privEcg').value = pr.ecg || '100% مجاني';
+        document.getElementById('privCt').value = pr.ct || '100% مجاني';
+
+        document.querySelector('.id-photo').src = p.photo || 'logo.png';
+        updateLiveCardPreview();
+        document.querySelector('.id-details p:nth-child(3) span').innerText = p.card_number;
+
+        if (autoPrint) {
+            setTimeout(function() { window.print(); }, 150);
+        } else {
+            document.getElementById('savePtBtn').innerText = '💾 حفظ التعديلات';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    function deletePatientRecord(id) {
+        if (!confirm('هل أنت متأكد من حذف ملف هذا المراجع؟')) return;
+        patientsRecords = patientsRecords.filter(function(x) { return x.id !== id; });
+        localStorage.setItem('jumana_patients', JSON.stringify(patientsRecords));
+        renderPatientsPage();
+    }
+    function renderPatientsPage() {
+        var q = document.getElementById('searchPt').value.toLowerCase();
+        var activeCount = 0, expiredCount = 0, maleCount = 0, femaleCount = 0;
+
+        patientsRecords.forEach(function(p) {
+            if (!p.expiry_date || p.expiry_date >= todayStr) activeCount++; else expiredCount++;
+            if (p.gender === 'أنثى') femaleCount++; else maleCount++;
+        });
+
+        document.getElementById('ptTotal').innerText = patientsRecords.length;
+        document.getElementById('ptActive').innerText = activeCount;
+        document.getElementById('ptExpired').innerText = expiredCount;
+
+        var tbody = document.getElementById('patientsTableBody');
+        tbody.innerHTML = '';
+        var filtered = patientsRecords.filter(function(p) {
+            return p.full_name.toLowerCase().includes(q) || p.card_number.toLowerCase().includes(q);
+        });
+
+        if (!filtered.length) {
+            var emptyTr = document.createElement('tr');
+            var emptyTd = document.createElement('td');
+            emptyTd.colSpan = 7;
+            emptyTd.style.cssText = 'text-align:center; color:var(--muted); padding:20px;';
+            emptyTd.innerText = 'لا يوجد مراجعون مسجلون حالياً — سجّل أول مراجع من النموذج أعلاه';
+            emptyTr.appendChild(emptyTd);
+            tbody.appendChild(emptyTr);
+        }
+
+        filtered.forEach(function(p) {
+            var isExpired = p.expiry_date && p.expiry_date < todayStr;
+            var pr = p.privileges || {};
+            var privSummary = 'مراجعة: ' + (pr.consult || '100%').split(' ')[0] + ' | علاج: ' + (pr.meds || '100%').split(' ')[0] + ' | مختبر: ' + (pr.lab || '100%').split(' ')[0] + ' | أشعة: ' + (pr.xray || '100%').split(' ')[0];
+
+            var tr = document.createElement('tr');
+            var c1 = document.createElement('td'); c1.innerHTML = '<strong>' + p.card_number + '</strong>';
+            var c2 = document.createElement('td'); c2.innerHTML = '<strong>' + p.full_name + '</strong><br><small style="color:var(--muted);">' + (p.phone || '-') + '</small>';
+            var c3 = document.createElement('td'); c3.innerText = (p.birth_year || '-') + ' / ' + (p.gender || 'ذكر');
+            var c4 = document.createElement('td'); c4.innerHTML = '<small style="color:var(--teal-dark); font-weight:700;">' + privSummary + '</small>';
+            var c5 = document.createElement('td'); c5.innerText = (p.issue_date || '-') + ' ➔ ' + (p.expiry_date || '-');
+            var c6 = document.createElement('td');
+            c6.innerHTML = isExpired ? '<span class="badge badge-red">منتهية</span>' : '<span class="badge badge-green">نشطة ✅</span>';
+
+            var c7 = document.createElement('td');
+            var bPrint = document.createElement('button'); bPrint.className = 'btn btn-blue'; bPrint.style.padding = '4px 8px'; bPrint.style.fontSize = '0.78rem'; bPrint.innerText = '🖨️ بطاقة'; bPrint.onclick = function() { loadCardForPrintOrEdit(p.id, true); };
+            var bEdit = document.createElement('button'); bEdit.className = 'btn btn-warning'; bEdit.innerText = '✏️'; bEdit.onclick = function() { loadCardForPrintOrEdit(p.id, false); };
+            var bDel = document.createElement('button'); bDel.className = 'btn btn-danger'; bDel.innerText = '🗑️'; bDel.onclick = function() { deletePatientRecord(p.id); };
+            c7.appendChild(bPrint); c7.appendChild(document.createTextNode(' ')); c7.appendChild(bEdit); c7.appendChild(document.createTextNode(' ')); c7.appendChild(bDel);
+
+            [c1, c2, c3, c4, c5, c6, c7].forEach(function(cell) { tr.appendChild(cell); });
+            tbody.appendChild(tr);
+        });
+
+        if (statusChartInst) statusChartInst.destroy();
+        statusChartInst = new Chart(document.getElementById('ptStatusChart'), {
+            type: 'doughnut',
+            data: { labels: ['بطاقات نشطة', 'بطاقات منتهية'], datasets: [{ data: [activeCount, expiredCount], backgroundColor: ['#0d9488', '#dc2626'] }] },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        if (genderChartInst) genderChartInst.destroy();
+        genderChartInst = new Chart(document.getElementById('ptGenderChart'), {
+            type: 'bar',
+            data: { labels: ['ذكر', 'أنثى'], datasets: [{ label: 'العدد', data: [maleCount, femaleCount], backgroundColor: ['#0284c7', '#ec4899'], borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+    }
+
+    document.getElementById('savePtBtn').onclick = savePatientRecord;
+    document.getElementById('resetPtBtn').onclick = resetPatientForm;
+    document.getElementById('searchPt').oninput = renderPatientsPage;
+
+    fillDoctorsList();
+    updateLiveCardPreview();
+    renderPatientsPage();
+</script>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المختبر والأشعة والمفراس والتخطيط | جمعية جمانة الإنسانية</title>
+    <script src="supabase-config.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <script>
+        var h = "https://";
+        document.write('<li'+'nk rel="stylesheet" href="'+h+'cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.0/index.min.css">');
+        document.write('<scr'+'ipt src="'+h+'cdn.jsdelivr.net/npm/chart.js"></scr'+'ipt>');
+    </script>
+    <style>
+        .dept-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+        @media (max-width: 900px) { .dept-tabs { grid-template-columns: repeat(2, 1fr); } }
+        .dept-tab {
+            background: #ffffff; border: 1.5px solid var(--border); border-radius: 12px;
+            padding: 12px 14px; cursor: pointer; text-align: center; font-weight: 700;
+            font-size: 0.9rem; color: #334155; transition: 0.2s;
+        }
+        .dept-tab:hover { border-color: var(--teal); color: var(--teal-dark); }
+        .dept-tab.active {
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            color: #ffffff; border-color: transparent; box-shadow: 0 6px 14px rgba(13, 148, 136, 0.22);
+        }
+        .privilege-alert {
+            background: #f0fdfa; border: 1.5px solid #99f6e4; border-radius: 10px;
+            padding: 10px 14px; margin-bottom: 14px; font-size: 0.86rem; color: var(--teal-dark);
+            font-weight: 700; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+        }
+        .action-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+        .btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 7px; border: none; cursor: pointer; font-weight: 700; color: #fff; }
+        @media print {
+            body * { visibility: hidden; }
+            #printReportModal, #printReportModal * { visibility: visible; }
+            #printReportModal { position: fixed; inset: 0; background: #fff !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="brand-box">
+            <div class="brand-logo"><img id="sidebarLogo" class="dynamic-logo" src="logo.png" alt="شعار الجمعية"></div>
+            <h2>جمعية جمانة الإنسانية</h2>
+            <small>المنظومة الصحية والمختبرية المتكاملة</small>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="home.html" class="nav-link">📊 لوحة القيادة والمخططات</a>
+            <a href="patients.html" class="nav-link">🪪 المراجعون والكارت الطبي</a>
+            <a href="doctors.html" class="nav-link">🩺 الأطباء والوصفات الطبية</a>
+            <a href="lab.html" class="nav-link active">🔬 المختبر والأشعة والمفراس</a>
+            <a href="pharmacy.html" class="nav-link">💊 الصيدلية والصيادلة</a>
+            <a href="staff.html" class="nav-link">👥 الموظفون والصلاحيات</a>
+            <a href="reports.html" class="nav-link">📑 مركز التقارير الشاملة</a>
+            <a href="settings.html" class="nav-link">⚙️ الإعدادات والشركاء</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <strong id="userNameDisplay">مدير النظام العام</strong>
+                <span id="userRoleDisplay">قسم التشخيص والمختبر</span>
+            </div>
+            <button type="button" class="btn-logout">🚪 تسجيل الخروج</button>
+            <div class="dev-sign">إعداد وتصميم: <strong>Eng Mohannad Naieem</strong></div>
+        </div>
+    </aside>
+    <main class="main-area">
+        <header class="topbar">
+            <h1>وحدة التحليلات المختبرية، الأشعة والسونار، المفراس، والتخطيط</h1>
+            <span class="badge badge-green" id="deptStatusBadge">● الأقسام التشخيصية مفعّلة</span>
+        </header>
+
+        <section class="kpi-grid" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="kpi-box">
+                <div class="kpi-info"><span>التحليلات المختبرية</span><strong id="kpiLabCount">0</strong></div>
+                <div class="kpi-icon" style="background:#f0fdfa; color:#0d9488;">🧪</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الأشعة والسونار</span><strong id="kpiXrayCount">0</strong></div>
+                <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">🩻</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>المفراس والرنين</span><strong id="kpiCtCount">0</strong></div>
+                <div class="kpi-icon" style="background:#f3e8ff; color:#7e22ce;">🧠</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>فحوصات التخطيط</span><strong id="kpiEcgCount">0</strong></div>
+                <div class="kpi-icon" style="background:#ffe4e6; color:#e11d48;">💓</div>
+            </div>
+        </section>
+
+        <div class="dept-tabs" id="diagnosticDeptTabs">
+            <div class="dept-tab active" data-dept="lab">🧪 المختبر والتحليلات المرضية</div>
+            <div class="dept-tab" data-dept="xray">🩻 الأشعة والسونار</div>
+            <div class="dept-tab" data-dept="ct">🧠 المفراس والرنين (CT / MRI)</div>
+            <div class="dept-tab" data-dept="ecg">💓 التخطيط (ECG / EEG)</div>
+        </div>
+
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3 id="diagFormTitle">📝 تسجيل / تعديل نتيجة فحص وترحيلها للطبيب المعالج</h3>
+                <span class="badge badge-blue" id="activeDeptLabel">القسم الحالي: المختبر والتحليلات</span>
+            </div>
+
+            <div class="privilege-alert" id="patientPrivilegeBanner">
+                <span>🎖️ امتياز المراجع في هذا القسم: <strong id="selectedPtPrivText">يرجى اختيار المراجع لعرض نسبة الشمول</strong></span>
+                <span id="selectedPtCardText">رقم البطاقة: -</span>
+            </div>
+
+            <input type="hidden" id="diagRecordId">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>المراجع (الاسم أو رقم البطاقة) *</label>
+                    <select id="diagPatientSelect">
+                        <option value="">-- اختر المراجع --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>الطبيب المُرَحَّل إليه النتيجة *</label>
+                    <select id="diagDoctorSelect">
+                        <option value="">-- اختر الطبيب المعالج --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>نوع القسم التشخيصي</label>
+                    <select id="diagDepartment">
+                        <option value="lab">التحليلات المختبرية</option>
+                        <option value="xray">الأشعة والسونار</option>
+                        <option value="ct">المفراس والرنين</option>
+                        <option value="ecg">التخطيط (ECG / EEG)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>اسم الفحص المطلوب *</label>
+                    <input type="text" id="diagTestName" placeholder="مثال: CBC / سونار بطن / مفراس دماغ / ECG">
+                </div>
+                <div class="form-group">
+                    <label>حالة الإنجاز والترحيل</label>
+                    <select id="diagStatus">
+                        <option value="completed">مكتمل ومُرَحَّل للطبيب ✅</option>
+                        <option value="pending">قيد الانتظار / الفحص ⏳</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>إرفاق صورة التقرير / الأشعة / ورقة التخطيط</label>
+                    <input type="file" id="diagFileInput" accept="image/*">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top:12px;">
+                <label>نتائج الفحص والملاحظات الفنية للطبيب</label>
+                <textarea id="diagResultNotes" rows="3" placeholder="اكتب قراءات التحليل المختبري أو تقرير الأشعة والمفراس والتخطيط هنا..."></textarea>
+            </div>
+
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-teal" id="saveDiagBtn">📤 حفظ وترحيل النتيجة للطبيب</button>
+                <button type="button" class="btn btn-gray" id="resetDiagBtn">إلغاء / فحص جديد</button>
+            </div>
+        </section>
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3>سجل الفحوصات التشخيصية والنتائج المُرَحَّلة للأطباء</h3>
+                <input type="text" id="searchDiagInput" placeholder="🔍 ابحث باسم المراجع أو الفحص..." style="width:280px;">
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>المراجع</th>
+                            <th>القسم التشخيصي</th>
+                            <th>اسم الفحص والنتيجة</th>
+                            <th>المرفق</th>
+                            <th>الطبيب المستلم</th>
+                            <th>حالة الترحيل</th>
+                            <th>التعديل والطباعة والترحيل</th>
+                        </tr>
+                    </thead>
+                    <tbody id="diagnosticsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="charts-grid">
+            <div class="panel-card">
+                <div class="panel-header"><h3>📊 إحصائية الفحوصات حسب القسم التشخيصي</h3></div>
+                <div class="chart-box"><canvas id="diagDeptBarChart"></canvas></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header"><h3>🍩 نسبة الفحوصات المُرَحَّلة للأطباء مقابل قيد الانتظار</h3></div>
+                <div class="chart-box"><canvas id="diagStatusDoughnutChart"></canvas></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="printReportModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:9999; align-items:center; justify-content:center; padding:15px;">
+    <div style="background:#ffffff; border-radius:16px; max-width:680px; width:100%; padding:24px; max-height:92vh; overflow-y:auto;">
+        <div id="printableDiagArea"></div>
+        <div class="no-print" style="margin-top:16px; display:flex; gap:10px; justify-content:center;">
+            <button type="button" class="btn btn-teal" onclick="window.print()">🖨️ طباعة التقرير الآن</button>
+            <button type="button" class="btn btn-gray" onclick="document.getElementById('printReportModal').style.display='none'">إغلاق</button>
+        </div>
+    </div>
+</div>
+<script>
+    var diagRecords = JSON.parse(localStorage.getItem('jumana_diagnostics') || '[]');
+    var patientsList = JSON.parse(localStorage.getItem('jumana_patients') || '[]');
+    var currentAttachmentBase64 = '';
+    var deptNames = { lab: 'المختبر والتحليلات المرضية', xray: 'الأشعة والسونار', ct: 'المفراس والرنين (CT / MRI)', ecg: 'التخطيط (ECG / EEG)' };
+
+    if (patientsList.length === 0) {
+        patientsList = [
+            { id: 'p1', card_number: 'JUM-1001', full_name: 'علي حسن محمود', privileges: { lab: '100% مجاني', xray: '75% تخفيض', ct: '50% تخفيض', ecg: '100% مجاني' } },
+            { id: 'p2', card_number: 'JUM-1002', full_name: 'فاطمة كريم جاسم', privileges: { lab: '50% تخفيض', xray: '100% مجاني', ct: '25% تخفيض', ecg: '100% مجاني' } }
+        ];
+    }
+    var doctorsList = [
+        { id: 'd1', full_name: 'د. أحمد العراقي (باطنية)' },
+        { id: 'd2', full_name: 'د. زينب الموسوي (نسائية)' },
+        { id: 'd3', full_name: 'د. مصطفى الكاظمي (جراحة)' }
+    ];
+
+    function fillSelects() {
+        var ptSel = document.getElementById('diagPatientSelect');
+        ptSel.innerHTML = '<option value="">-- اختر المراجع --</option>';
+        patientsList.forEach(function(p) {
+            var opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = p.full_name + ' (' + p.card_number + ')';
+            ptSel.appendChild(opt);
+        });
+        var docSel = document.getElementById('diagDoctorSelect');
+        docSel.innerHTML = '<option value="">-- اختر الطبيب المعالج --</option>';
+        doctorsList.forEach(function(d) {
+            var opt = document.createElement('option');
+            opt.value = d.id;
+            opt.textContent = d.full_name;
+            docSel.appendChild(opt);
+        });
+    }
+
+    function updatePrivilegeDisplay() {
+        var ptId = document.getElementById('diagPatientSelect').value;
+        var dept = document.getElementById('diagDepartment').value;
+        var pt = patientsList.find(function(x) { return x.id === ptId; });
+        if (!pt) {
+            document.getElementById('selectedPtPrivText').innerText = 'يرجى اختيار المراجع لعرض نسبة الشمول';
+            document.getElementById('selectedPtCardText').innerText = 'رقم البطاقة: -';
+            return;
+        }
+        var privs = pt.privileges || {};
+        document.getElementById('selectedPtPrivText').innerText = privs[dept] || '100% مجاني';
+        document.getElementById('selectedPtCardText').innerText = 'رقم البطاقة: ' + pt.card_number;
+    }
+
+    document.getElementById('diagPatientSelect').onchange = updatePrivilegeDisplay;
+    document.getElementById('diagDepartment').onchange = updatePrivilegeDisplay;
+
+    document.querySelectorAll('.dept-tab').forEach(function(tab) {
+        tab.onclick = function() {
+            document.querySelectorAll('.dept-tab').forEach(function(t) { t.classList.remove('active'); });
+            tab.classList.add('active');
+            var dept = tab.getAttribute('data-dept');
+            document.getElementById('diagDepartment').value = dept;
+            document.getElementById('activeDeptLabel').innerText = 'القسم الحالي: ' + deptNames[dept];
+            updatePrivilegeDisplay();
+        };
+    });
+
+    document.getElementById('diagFileInput').onchange = function(e) {
+        if (e.target.files && e.target.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(ev) { currentAttachmentBase64 = ev.target.result; };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+    };
+    var deptChartInstance = null, statusChartInstance = null;
+
+    function saveDiagnostic() {
+        var id = document.getElementById('diagRecordId').value;
+        var ptId = document.getElementById('diagPatientSelect').value;
+        var docId = document.getElementById('diagDoctorSelect').value;
+        var dept = document.getElementById('diagDepartment').value;
+        var testName = document.getElementById('diagTestName').value.trim();
+        var status = document.getElementById('diagStatus').value;
+        var notes = document.getElementById('diagResultNotes').value.trim();
+
+        if (!ptId || !docId || !testName) return alert('يرجى اختيار المراجع والطبيب وإدخال اسم الفحص');
+
+        if (id) {
+            var idx = diagRecords.findIndex(function(x) { return x.id === id; });
+            if (idx !== -1) {
+                diagRecords[idx].patient_id = ptId;
+                diagRecords[idx].doctor_id = docId;
+                diagRecords[idx].department = dept;
+                diagRecords[idx].test_name = testName;
+                diagRecords[idx].status = status;
+                diagRecords[idx].result_notes = notes;
+                if (currentAttachmentBase64) diagRecords[idx].attachment = currentAttachmentBase64;
+            }
+        } else {
+            diagRecords.unshift({
+                id: 'diag_' + Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                patient_id: ptId,
+                doctor_id: docId,
+                department: dept,
+                test_name: testName,
+                status: status,
+                result_notes: notes,
+                attachment: currentAttachmentBase64
+            });
+        }
+        localStorage.setItem('jumana_diagnostics', JSON.stringify(diagRecords));
+        resetForm(); renderAll();
+        alert('تم حفظ النتيجة وترحيلها بنجاح!');
+    }
+
+    function resetForm() {
+        document.getElementById('diagRecordId').value = '';
+        document.getElementById('diagTestName').value = '';
+        document.getElementById('diagResultNotes').value = '';
+        document.getElementById('diagFileInput').value = '';
+        currentAttachmentBase64 = '';
+        document.getElementById('diagFormTitle').innerText = '📝 تسجيل / تعديل نتيجة فحص وترحيلها للطبيب المعالج';
+    }
+
+    function editDiag(id) {
+        var r = diagRecords.find(function(x) { return x.id === id; }); if (!r) return;
+        document.getElementById('diagRecordId').value = r.id;
+        document.getElementById('diagPatientSelect').value = r.patient_id;
+        document.getElementById('diagDoctorSelect').value = r.doctor_id;
+        document.getElementById('diagDepartment').value = r.department;
+        document.getElementById('diagTestName').value = r.test_name;
+        document.getElementById('diagStatus').value = r.status;
+        document.getElementById('diagResultNotes').value = r.result_notes || '';
+        document.getElementById('diagFormTitle').innerText = '✏️ تعديل نتيجة الفحص: ' + r.test_name;
+        updatePrivilegeDisplay();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function routeToDoctor(id) {
+        var r = diagRecords.find(function(x) { return x.id === id; }); if (!r) return;
+        r.status = 'completed';
+        localStorage.setItem('jumana_diagnostics', JSON.stringify(diagRecords));
+        renderAll();
+        alert('تم ترحيل النتيجة إلى عيادة الطبيب المعالج فوراً ✅');
+    }
+
+    function deleteDiag(id) {
+        if (!confirm('هل أنت متأكد من حذف هذا الفحص؟')) return;
+        diagRecords = diagRecords.filter(function(x) { return x.id !== id; });
+        localStorage.setItem('jumana_diagnostics', JSON.stringify(diagRecords));
+        renderAll();
+    }
+
+    function printDiagReport(id) {
+        var r = diagRecords.find(function(x) { return x.id === id; }); if (!r) return;
+        var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '-', card_number: '-' };
+        var doc = doctorsList.find(function(d) { return d.id === r.doctor_id; }) || { full_name: '-' };
+        var area = document.getElementById('printableDiagArea');
+        area.innerHTML = '';
+        var box = document.createElement('div');
+        box.style.cssText = 'border:2px solid #0f766e; border-radius:12px; padding:20px; font-family:Cairo,Tahoma;';
+        box.innerHTML = '<div style="text-align:center; border-bottom:2px solid #0f766e; padding-bottom:10px; margin-bottom:14px;"><h2 style="margin:0; color:#0f766e;">جمعية جمانة الإنسانية</h2><p style="margin:4px 0; font-weight:bold;">تقرير ' + deptNames[r.department] + '</p></div><p><strong>التاريخ:</strong> ' + r.date + ' | <strong>رقم البطاقة:</strong> ' + pt.card_number + '</p><p><strong>اسم المراجع:</strong> ' + pt.full_name + ' | <strong>الطبيب المعالج:</strong> ' + doc.full_name + '</p><p><strong>الفحص المطلوب:</strong> ' + r.test_name + '</p><div style="background:#f8fafc; border:1px solid #cbd5e1; padding:14px; border-radius:8px; margin:12px 0; white-space:pre-line;"><strong>النتيجة والملاحظات الفنية:</strong><br>' + (r.result_notes || 'لا توجد ملاحظات نصية') + '</div>';
+        if (r.attachment) {
+            var img = document.createElement('img'); img.src = r.attachment; img.style.cssText = 'max-width:100%; max-height:260px; border-radius:8px; display:block; margin:10px auto;';
+            box.appendChild(img);
+        }
+        area.appendChild(box);
+        document.getElementById('printReportModal').style.display = 'flex';
+    }
+    function renderAll() {
+        var q = document.getElementById('searchDiagInput').value.toLowerCase();
+        var cLab = 0, cXray = 0, cCt = 0, cEcg = 0, cComp = 0, cPend = 0;
+        diagRecords.forEach(function(r) {
+            if (r.department === 'lab') cLab++;
+            else if (r.department === 'xray') cXray++;
+            else if (r.department === 'ct') cCt++;
+            else if (r.department === 'ecg') cEcg++;
+            if (r.status === 'completed') cComp++; else cPend++;
+        });
+        document.getElementById('kpiLabCount').innerText = cLab;
+        document.getElementById('kpiXrayCount').innerText = cXray;
+        document.getElementById('kpiCtCount').innerText = cCt;
+        document.getElementById('kpiEcgCount').innerText = cEcg;
+
+        var tbody = document.getElementById('diagnosticsTableBody');
+        tbody.innerHTML = '';
+        var filtered = diagRecords.filter(function(r) {
+            var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '' };
+            return pt.full_name.toLowerCase().includes(q) || r.test_name.toLowerCase().includes(q);
+        });
+        if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px;">لا توجد فحوصات مسجلة حالياً — أضف أول فحص من النموذج أعلاه</td></tr>';
+        }
+        filtered.forEach(function(r) {
+            var pt = patientsList.find(function(p) { return p.id === r.patient_id; }) || { full_name: '-' };
+            var doc = doctorsList.find(function(d) { return d.id === r.doctor_id; }) || { full_name: '-' };
+            var tr = document.createElement('tr');
+            var c1 = document.createElement('td'); c1.innerText = r.date;
+            var c2 = document.createElement('td'); c2.innerHTML = '<strong>' + pt.full_name + '</strong>';
+            var c3 = document.createElement('td'); c3.innerText = deptNames[r.department] || r.department;
+            var c4 = document.createElement('td'); c4.innerHTML = '<strong>' + r.test_name + '</strong><br><small style="color:var(--muted);">' + (r.result_notes || '-') + '</small>';
+            var c5 = document.createElement('td'); c5.innerText = r.attachment ? '🖼️ مرفق' : '-';
+            var c6 = document.createElement('td'); c6.innerText = doc.full_name;
+            var c7 = document.createElement('td');
+            c7.innerHTML = r.status === 'completed' ? '<span class="badge badge-green">مُرَحَّل للطبيب ✅</span>' : '<span class="badge badge-yellow">قيد الانتظار ⏳</span>';
+            var c8 = document.createElement('td');
+            var wrap = document.createElement('div'); wrap.className = 'action-btns';
+            var bEdit = document.createElement('button'); bEdit.className = 'btn-sm'; bEdit.style.background = '#d97706'; bEdit.innerText = '✏️ تعديل'; bEdit.onclick = function() { editDiag(r.id); };
+            var bRoute = document.createElement('button'); bRoute.className = 'btn-sm'; bRoute.style.background = '#0d9488'; bRoute.innerText = '📤 ترحيل'; bRoute.onclick = function() { routeToDoctor(r.id); };
+            var bPrint = document.createElement('button'); bPrint.className = 'btn-sm'; bPrint.style.background = '#0284c7'; bPrint.innerText = '🖨️ طباعة'; bPrint.onclick = function() { printDiagReport(r.id); };
+            var bDel = document.createElement('button'); bDel.className = 'btn-sm'; bDel.style.background = '#dc2626'; bDel.innerText = '🗑️'; bDel.onclick = function() { deleteDiag(r.id); };
+            wrap.appendChild(bEdit); wrap.appendChild(bRoute); wrap.appendChild(bPrint); wrap.appendChild(bDel);
+            c8.appendChild(wrap);
+            [c1, c2, c3, c4, c5, c6, c7, c8].forEach(function(cell) { tr.appendChild(cell); });
+            tbody.appendChild(tr);
+        });
+
+        if (deptChartInstance) deptChartInstance.destroy();
+        deptChartInstance = new Chart(document.getElementById('diagDeptBarChart'), {
+            type: 'bar',
+            data: { labels: ['المختبر', 'الأشعة والسونار', 'المفراس والرنين', 'التخطيط'], datasets: [{ label: 'العدد', data: [cLab, cXray, cCt, cEcg], backgroundColor: ['#0d9488', '#0284c7', '#7e22ce', '#e11d48'], borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+
+        if (statusChartInstance) statusChartInstance.destroy();
+        statusChartInstance = new Chart(document.getElementById('diagStatusDoughnutChart'), {
+            type: 'doughnut',
+            data: { labels: ['مكتمل ومُرَحَّل للطبيب', 'قيد الانتظار'], datasets: [{ data: [cComp, cPend], backgroundColor: ['#16a34a', '#f59e0b'] }] },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    document.getElementById('saveDiagBtn').onclick = saveDiagnostic;
+    document.getElementById('resetDiagBtn').onclick = resetForm;
+    document.getElementById('searchDiagInput').oninput = renderAll;
+
+    fillSelects();
+    renderAll();
+</script>
+</body>
+</html>

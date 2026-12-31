@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مركز التقارير والرقابة الشاملة - جمعية جمانة الإنسانية</title>
+    <script src="supabase-config.js"></script>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        .tabs-nav { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 10px 16px; border: none; border-radius: 10px; background: #e9ecef;
+            color: #333; font-family: 'Cairo', sans-serif; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; gap: 7px; font-size: 0.9rem; transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--primary-color, #0d6efd); color: #fff; box-shadow: 0 4px 10px rgba(13,110,253,0.25); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .stat-card {
+            background: #fff; border-radius: 12px; padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-right: 5px solid var(--primary-color, #0d6efd);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .stat-card h4 { margin: 0; font-size: 0.85rem; color: #666; }
+        .stat-card .num { font-size: 1.55rem; font-weight: 800; color: #222; margin-top: 4px; }
+        .stat-card i { font-size: 1.9rem; opacity: 0.2; color: var(--primary-color, #0d6efd); }
+        .filter-bar {
+            background: #fff; padding: 16px; border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; align-items: end;
+        }
+        .filter-group label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 5px; color: #333; }
+        .filter-group input, .filter-group select {
+            width: 100%; padding: 8px 11px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Cairo', sans-serif;
+        }
+        .isolation-badge {
+            display: inline-flex; align-items: center; gap: 6px; background: #eef6ff;
+            color: #0a58ca; padding: 6px 14px; border-radius: 20px; font-size: 0.84rem; font-weight: 700; margin-top: 6px;
+        }
+        .table-container {
+            background: #fff; border-radius: 12px; padding: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; margin-bottom: 20px;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 11px 10px; text-align: right; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 700; color: #333; cursor: pointer; }
+        .patient-link { color: #0d6efd; font-weight: 700; cursor: pointer; text-decoration: underline; }
+        .badge-dept { padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
+        .dept-doctor { background: #e7f1ff; color: #0d6efd; }
+        .dept-pharmacy { background: #e6f8ef; color: #198754; }
+        .dept-lab { background: #fff4e5; color: #d97706; }
+        .dept-referral { background: #fce8f3; color: #c026d3; }
+        .dept-audit { background: #f1f5f9; color: #334155; }
+        .patient-profile-card {
+            background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);
+            border: 1px solid #cfe2ff; border-radius: 12px; padding: 18px; margin-bottom: 18px;
+        }
+        .patient-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 12px; }
+        .meta-box { background: #fff; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .meta-box span { display: block; font-size: 0.76rem; color: #64748b; }
+        .meta-box strong { font-size: 0.92rem; color: #1e293b; }
+        .timeline-item {
+            background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 10px;
+            border-right: 5px solid #0d6efd; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .timeline-item.pharmacy { border-right-color: #198754; }
+        .timeline-item.lab { border-right-color: #d97706; }
+        .charts-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-top: 25px; }
+        .chart-card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .chart-card h4 { margin: 0 0 12px; font-size: 0.95rem; color: #333; }
+        .empty-state { text-align: center; padding: 40px 20px; color: #888; }
+        .empty-state i { font-size: 2.8rem; margin-bottom: 8px; opacity: 0.4; }
+        .print-header { display: none; }
+        @media print {
+            .no-print, .tabs-nav, .filter-bar, .btn { display: none !important; }
+            body { background: #fff !important; }
+            .print-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
+            .table-container, .stat-card, .chart-card { box-shadow: none !important; border: 1px solid #ccc; break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<div class="main-content" style="padding: 20px; max-width: 1440px; margin: 0 auto;">
+
+    <!-- ترويسة الطباعة الرسمية -->
+    <div class="print-header">
+        <div>
+            <h2 style="margin:0;">جمعية جمانة الإنسانية</h2>
+            <p id="printSubtitle" style="margin:4px 0 0; font-size:0.9rem;">التقرير الطبي والرقابي المعتمد</p>
+        </div>
+        <div style="text-align: left; font-size: 0.85rem;">
+            <div id="printUser"></div>
+            <div id="printDate"></div>
+        </div>
+    </div>
+
+    <!-- رأس الصفحة وأزرار التحكم -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;" class="no-print">
+        <div>
+            <h2 style="margin:0;"><i class="fa-solid fa-chart-line"></i> مركز التقارير الشاملة والرقابة</h2>
+            <div id="isolationStatus" class="isolation-badge">
+                <i class="fa-solid fa-shield-halved"></i> جاري تطبيق قواعد العزل والصلاحيات...
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="home.html" class="btn" style="background:#6c757d; color:#fff; text-decoration:none; padding:10px 16px; border-radius:8px;">
+                <i class="fa-solid fa-house"></i> الرئيسية
+            </a>
+            <button onclick="prepareAndPrint()" class="btn" style="background:#0d6efd; color:#fff; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:700;">
+                <i class="fa-solid fa-print"></i> طباعة التقرير
+            </button>
+        </div>
+    </div>
+
+    <!-- أزرار التبويبات -->
+    <div class="tabs-nav no-print">
+        <button class="tab-btn active" id="tabGeneralBtn" onclick="switchTab('general')">
+            <i class="fa-solid fa-table-list"></i> تقارير الأقسام والكوادر
+        </button>
+        <button class="tab-btn" id="tabPatientBtn" onclick="switchTab('patient')">
+            <i class="fa-solid fa-id-card"></i> الملف التفصيلي للمراجع
+        </button>
+        <button class="tab-btn" id="tabReferralsBtn" onclick="switchTab('referrals')">
+            <i class="fa-solid fa-right-left"></i> الإحالات (بين الأطباء / الصيدليات)
+        </button>
+        <button class="tab-btn" id="tabAuditBtn" onclick="switchTab('audit')" style="display:none;">
+            <i class="fa-solid fa-user-secret"></i> سجل رقابة المستخدمين (مدير المشروع)
+        </button>
+    </div>
+
+    <!-- ==================== 1. القسم العام ==================== -->
+    <div id="generalSection">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div><h4>إجمالي السجلات المصرح بها</h4><div class="num" id="statTotal">0</div></div>
+                <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <div class="stat-card" style="border-right-color: #198754;">
+                <div><h4>المراجعون المشمولون</h4><div class="num" id="statPatients">0</div></div>
+                <i class="fa-solid fa-users"></i>
+            </div>
+            <div class="stat-card" style="border-right-color: #d97706;">
+                <div><h4>إجمالي الدعم والتخفيضات</h4><div class="num" id="statDiscounts">0</div></div>
+                <i class="fa-solid fa-hand-holding-medical"></i>
+            </div>
+            <div class="stat-card" style="border-right-color: #c026d3;">
+                <div><h4>الإحالات المسجلة</h4><div class="num" id="statReferrals">0</div></div>
+                <i class="fa-solid fa-share-nodes"></i>
+            </div>
+        </div>
+        <!-- شريط الفلترة -->
+        <div class="filter-bar no-print">
+            <div class="filter-group">
+                <label>بحث (اسم المراجع / التفاصيل)</label>
+                <input type="text" id="searchInput" placeholder="ابحث هنا..." oninput="applyFilters()">
+            </div>
+            <div class="filter-group" id="deptFilterGroup">
+                <label>القسم / التخصص</label>
+                <select id="deptFilter" onchange="applyFilters()">
+                    <option value="all">جميع الأقسام المصرح بها</option>
+                    <option value="doctor">العيادات والأطباء</option>
+                    <option value="pharmacy">الصيدليات والمخزون</option>
+                    <option value="lab">المختبر (تحاليل)</option>
+                    <option value="radiology">الأشعة والسونار والمفراس والرنين والتخطيط</option>
+                </select>
+            </div>
+            <div class="filter-group" id="staffFilterGroup">
+                <label>تصفية حسب الكادر (طبيب / صيدلاني / فاحص)</label>
+                <select id="staffFilter" onchange="applyFilters()">
+                    <option value="all">جميع الكوادر</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>من تاريخ</label>
+                <input type="date" id="dateFrom" onchange="applyFilters()">
+            </div>
+            <div class="filter-group">
+                <label>إلى تاريخ</label>
+                <input type="date" id="dateTo" onchange="applyFilters()">
+            </div>
+            <div class="filter-group">
+                <button onclick="resetFilters()" style="width:100%; padding:9px; background:#f1f3f5; border:1px solid #ddd; border-radius:8px; cursor:pointer; font-family:'Cairo'; font-weight:700;">
+                    <i class="fa-solid fa-rotate-right"></i> تصفير
+                </button>
+            </div>
+        </div>
+
+        <!-- جدول التقارير -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('date')">التاريخ والوقت <i class="fa-solid fa-sort"></i></th>
+                        <th onclick="sortTable('dept')">القسم / الفرع <i class="fa-solid fa-sort"></i></th>
+                        <th onclick="sortTable('patientName')">اسم المراجع (انقر للتفاصيل) <i class="fa-solid fa-sort"></i></th>
+                        <th onclick="sortTable('staffName')">الكادر المسؤول <i class="fa-solid fa-sort"></i></th>
+                        <th>التفاصيل / الإجراء / المخزون المصروف</th>
+                        <th onclick="sortTable('amount')">القيمة / التخفيض <i class="fa-solid fa-sort"></i></th>
+                    </tr>
+                </thead>
+                <tbody id="reportsBody"></tbody>
+            </table>
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <i class="fa-solid fa-inbox"></i>
+                <h3>لا توجد سجلات حقيقية مطابقة ضمن صلاحياتك</h3>
+                <p>تظهر البيانات هنا تلقائياً فور تسجيلها في الأقسام المعنية.</p>
+            </div>
+        </div>
+    </div>
+    <!-- ==================== 2. الملف التفصيلي للمراجع ==================== -->
+    <div id="patientDetailSection" style="display:none;">
+        <div class="filter-bar no-print">
+            <div class="filter-group" style="grid-column: span 2;">
+                <label>ابحث باسم المراجع أو رقم البطاقة (CR80) لعرض ملفه التفصيلي:</label>
+                <input type="text" id="patientSelectInput" list="patientsDatalist" placeholder="اكتب اسم المراجع أو رقم البطاقة..." oninput="renderPatientDetailedReport()">
+                <datalist id="patientsDatalist"></datalist>
+            </div>
+            <div class="filter-group">
+                <label>تصفية مراجعاته حسب الفرع:</label>
+                <select id="patientDeptFilter" onchange="renderPatientDetailedReport()">
+                    <option value="all">جميع الفروع (أطباء + صيدلية + فحوصات)</option>
+                    <option value="doctor">مراجعات الأطباء فقط</option>
+                    <option value="pharmacy">مراجعات الصيدلية فقط</option>
+                    <option value="lab">التحاليل المختبرية فقط</option>
+                    <option value="radiology">الأشعة والسونار والمفراس والرنين والتخطيط</option>
+                </select>
+            </div>
+        </div>
+        <div id="patientReportContainer"></div>
+    </div>
+
+    <!-- ==================== 3. الإحالات بين الأطباء والصيدليات ==================== -->
+    <div id="referralsSection" style="display:none;">
+        <div class="filter-bar no-print">
+            <div class="filter-group">
+                <label>نوع الإحالة</label>
+                <select id="referralTypeFilter" onchange="renderReferralsTable()">
+                    <option value="all">جميع الإحالات المصرح بها</option>
+                    <option value="doctor_to_doctor">إحالات بين الأطباء</option>
+                    <option value="pharmacy_to_pharmacy">إحالات بين الصيدليات</option>
+                    <option value="doctor_to_lab">إحالات من الطبيب إلى المختبر/الأشعة</option>
+                </select>
+            </div>
+            <div class="filter-group" style="grid-column: span 2;">
+                <label>بحث في الإحالات</label>
+                <input type="text" id="referralSearch" placeholder="اسم المراجع / المحيل / المحال إليه..." oninput="renderReferralsTable()">
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>نوع الإحالة</th>
+                        <th>اسم المراجع</th>
+                        <th>من (الكادر المحيل)</th>
+                        <th>إلى (الكادر / الفرع المحال إليه)</th>
+                        <th>سبب الإحالة / الملاحظات</th>
+                    </tr>
+                </thead>
+                <tbody id="referralsBody"></tbody>
+            </table>
+            <div id="emptyReferrals" class="empty-state" style="display:none;">
+                <i class="fa-solid fa-right-left"></i>
+                <h3>لا توجد إحالات مسجلة ضمن صلاحياتك حالياً</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. سجل رقابة مدير المشروع ==================== -->
+    <div id="auditSection" style="display:none;">
+        <div class="table-container">
+            <h3 style="margin-top:0;"><i class="fa-solid fa-eye"></i> سجل الرقابة الشاملة على فعاليات المستخدمين (خاص بمدير المشروع)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>التوقيت</th>
+                        <th>اسم المستخدم</th>
+                        <th>الصفة / القسم</th>
+                        <th>الفعالية / الإجراء المنفذ</th>
+                        <th>التفاصيل</th>
+                    </tr>
+                </thead>
+                <tbody id="auditBody"></tbody>
+            </table>
+            <div id="emptyAudit" class="empty-state" style="display:none;">
+                <i class="fa-solid fa-clipboard-check"></i>
+                <h3>سجل الفعاليات فارغ حالياً</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== المخططات البيانية في أسفل الصفحة ==================== -->
+    <div class="charts-section">
+        <div class="chart-card">
+            <h4><i class="fa-solid fa-chart-pie"></i> توزيع الحركات حسب الأقسام المصرح بها</h4>
+            <canvas id="deptChart" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+            <h4><i class="fa-solid fa-chart-bar"></i> نشاط الكوادر والإنجاز</h4>
+            <canvas id="staffChart" height="220"></canvas>
+        </div>
+    </div>
+
+    <footer style="text-align:center; margin-top:30px; color:#777; font-size:0.85rem;" class="no-print">
+        منظومة جمعية جمانة الإنسانية الطبية المتكاملة | إعداد وتصميم: <strong>Eng Mohannad Naieem</strong>
+    </footer>
+</div>
+<script>
+    const currentUser = JSON.parse(localStorage.getItem('jumana_current_user') || localStorage.getItem('currentUser') || 'null');
+    let allRecords = [];
+    let authorizedRecords = [];
+    let filteredRecords = [];
+    let allReferrals = [];
+    let allPatients = [];
+    let sortDirection = -1;
+    let activeTab = 'general';
+    let deptChartInstance = null;
+    let staffChartInstance = null;
+
+    function switchTab(tab) {
+        activeTab = tab;
+        ['general', 'patient', 'referrals', 'audit'].forEach(t => {
+            const sec = document.getElementById(t === 'patient' ? 'patientDetailSection' : t + 'Section');
+            const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn');
+            if (sec) sec.style.display = (t === tab) ? 'block' : 'none';
+            if (btn) btn.classList.toggle('active', t === tab);
+        });
+        if (tab === 'patient') renderPatientDetailedReport();
+        if (tab === 'referrals') renderReferralsTable();
+        if (tab === 'audit') renderAuditTable();
+    }
+
+    function openPatientProfile(name) {
+        switchTab('patient');
+        document.getElementById('patientSelectInput').value = name;
+        renderPatientDetailedReport();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function loadSystemData() {
+        const recs = [];
+        const refs = [];
+        allPatients = [];
+
+        ['jumana_patients', 'patients'].forEach(k => {
+            const arr = JSON.parse(localStorage.getItem(k) || '[]');
+            if (Array.isArray(arr)) arr.forEach(p => allPatients.push(p));
+        });
+
+        ['jumana_visits', 'jumana_doctor_records', 'doctorVisits', 'visits'].forEach(k => {
+            const arr = JSON.parse(localStorage.getItem(k) || '[]');
+            if (Array.isArray(arr)) {
+                arr.forEach(item => {
+                    const docName = item.doctorName || item.staffName || item.createdBy || 'غير محدد';
+                    const docId = String(item.doctorId || item.staffId || docName);
+                    recs.push({
+                        id: item.id || Math.random(),
+                        date: item.date || item.createdAt || '',
+                        dept: 'doctor',
+                        deptLabel: item.specialty || 'العيادة الطبية',
+                        patientName: item.patientName || item.patient || 'غير محدد',
+                        staffName: docName,
+                        staffId: docId,
+                        details: 'التشخيص: ' + (item.diagnosis || item.notes || '-'),
+                        amount: Number(item.discount || item.amount || 0)
+                    });
+                    if (item.referral || item.referredTo) {
+                        refs.push({
+                            date: item.date || item.createdAt || '',
+                            type: item.referralType || 'doctor_to_doctor',
+                            typeLabel: item.referralType === 'doctor_to_lab' ? 'إحالة لمختبر/أشعة' : 'إحالة بين الأطباء',
+                            patientName: item.patientName || item.patient || 'غير محدد',
+                            fromStaff: docName,
+                            fromId: docId,
+                            toStaff: item.referredTo || item.referral,
+                            notes: item.referralNotes || item.diagnosis || '-'
+                        });
+                    }
+                });
+            }
+        });
+
+        ['jumana_pharmacy_logs', 'jumana_prescriptions', 'pharmacyLogs', 'pharmacyRecords'].forEach(k => {
+            const arr = JSON.parse(localStorage.getItem(k) || '[]');
+            if (Array.isArray(arr)) {
+                arr.forEach(item => {
+                    const pharmName = item.pharmacistName || item.staffName || item.createdBy || 'غير محدد';
+                    const pharmId = String(item.pharmacistId || item.staffId || pharmName);
+                    recs.push({
+                        id: item.id || Math.random(),
+                        date: item.date || item.createdAt || '',
+                        dept: 'pharmacy',
+                        deptLabel: 'الصيدلية والمخزون',
+                        patientName: item.patientName || item.patient || 'غير محدد',
+                        staffName: pharmName,
+                        staffId: pharmId,
+                        details: 'المصروف من المخزون: ' + (item.medicines || item.items || item.notes || '-'),
+                        amount: Number(item.discountAmount || item.discount || item.total || 0)
+                    });
+                    if (item.referredPharmacy || item.referral) {
+                        refs.push({
+                            date: item.date || item.createdAt || '',
+                            type: 'pharmacy_to_pharmacy',
+                            typeLabel: 'إحالة بين الصيدليات',
+                            patientName: item.patientName || item.patient || 'غير محدد',
+                            fromStaff: pharmName,
+                            fromId: pharmId,
+                            toStaff: item.referredPharmacy || item.referral,
+                            notes: item.referralNotes || item.medicines || '-'
+                        });
+                    }
+                });
+            }
+        });
+
+        ['jumana_lab_records', 'jumana_lab_tests', 'labRecords', 'labTests'].forEach(k => {
+            const arr = JSON.parse(localStorage.getItem(k) || '[]');
+            if (Array.isArray(arr)) {
+                arr.forEach(item => {
+                    const cat = (item.category || '').toLowerCase();
+                    const isRad = cat.includes('أشعة') || cat.includes('سونار') || cat.includes('مفراس') || cat.includes('رنين') || cat.includes('تخطيط');
+                    recs.push({
+                        id: item.id || Math.random(),
+                        date: item.date || item.createdAt || '',
+                        dept: isRad ? 'radiology' : 'lab',
+                        deptLabel: item.category || 'المختبر والتحاليل',
+                        patientName: item.patientName || item.patient || 'غير محدد',
+                        staffName: item.technicianName || item.staffName || item.createdBy || 'غير محدد',
+                        staffId: String(item.staffId || item.technicianName || ''),
+                        details: (item.testName || item.testType || 'فحص') + (item.result ? ' | النتيجة: ' + item.result : ''),
+                        amount: Number(item.discount || item.price || 0)
+                    });
+                });
+            }
+        });
+
+        const standaloneRefs = JSON.parse(localStorage.getItem('jumana_referrals') || '[]');
+        if (Array.isArray(standaloneRefs)) standaloneRefs.forEach(r => refs.push(r));
+
+        allRecords = recs;
+        allReferrals = refs;
+        enforcePermissions();
+    }
+    function enforcePermissions() {
+        const badge = document.getElementById('isolationStatus');
+        const staffGroup = document.getElementById('staffFilterGroup');
+        const deptGroup = document.getElementById('deptFilterGroup');
+        const auditBtn = document.getElementById('tabAuditBtn');
+
+        if (!currentUser) {
+            badge.innerHTML = `<i class="fa-solid fa-lock"></i> يرجى تسجيل الدخول لعرض التقارير المصرح بها`;
+            authorizedRecords = [];
+            applyFilters();
+            return;
+        }
+
+        const role = (currentUser.role || currentUser.type || '').toLowerCase();
+        const uName = (currentUser.name || currentUser.fullName || '').trim();
+        const uId = String(currentUser.id || currentUser.username || '').trim();
+        const perms = Array.isArray(currentUser.permissions) ? currentUser.permissions : [];
+
+        const isProjectManager = role.includes('admin') || role.includes('مدير');
+        const isSupervisor = role.includes('مراقب') || role.includes('supervisor') || perms.includes('view_all_reports');
+        const isFollowUpStaff = role.includes('متابعة') || perms.includes('general_reports');
+
+        if (isProjectManager || isSupervisor || isFollowUpStaff) {
+            authorizedRecords = [...allRecords];
+            const title = isProjectManager ? 'مدير المشروع (رقابة كاملة)' : (isSupervisor ? 'المراقب العام' : 'موظف المتابعة المصرح له');
+            badge.innerHTML = `<i class="fa-solid fa-crown"></i> صلاحية ${title} (${uName}): عرض عام وتفصيلي لجميع الكوادر والأقسام`;
+            badge.style.background = '#e6f8ef';
+            badge.style.color = '#146c43';
+            if (isProjectManager) auditBtn.style.display = 'flex';
+        } else {
+            authorizedRecords = allRecords.filter(r =>
+                (uName && r.staffName.trim() === uName) ||
+                (uId && r.staffId.trim() === uId)
+            );
+            badge.innerHTML = `<i class="fa-solid fa-user-lock"></i> عزل تام نشط (${uName}): محصور بسجلاتك ومخزونك الشخصي فقط`;
+            staffGroup.style.display = 'none';
+            deptGroup.style.display = 'none';
+        }
+
+        populateStaffSelect(authorizedRecords);
+        populatePatientsDatalist();
+        applyFilters();
+    }
+
+    function populateStaffSelect(records) {
+        const sel = document.getElementById('staffFilter');
+        const names = [...new Set(records.map(r => r.staffName).filter(n => n && n !== 'غير محدد'))];
+        sel.innerHTML = '<option value="all">جميع الكوادر المصرح بها</option>';
+        names.forEach(n => {
+            const opt = document.createElement('option');
+            opt.value = n;
+            opt.textContent = n;
+            sel.appendChild(opt);
+        });
+    }
+
+    function populatePatientsDatalist() {
+        const dl = document.getElementById('patientsDatalist');
+        dl.innerHTML = '';
+        const set = new Set();
+        allPatients.forEach(p => {
+            const n = p.fullName || p.name;
+            if (n && !set.has(n)) {
+                set.add(n);
+                const o = document.createElement('option');
+                o.value = n;
+                dl.appendChild(o);
+            }
+        });
+        authorizedRecords.forEach(r => {
+            if (r.patientName && r.patientName !== 'غير محدد' && !set.has(r.patientName)) {
+                set.add(r.patientName);
+                const o = document.createElement('option');
+                o.value = r.patientName;
+                dl.appendChild(o);
+            }
+        });
+    }
+
+    function applyFilters() {
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const dept = document.getElementById('deptFilter').value;
+        const staff = document.getElementById('staffFilter').value;
+        const from = document.getElementById('dateFrom').value;
+        const to = document.getElementById('dateTo').value;
+
+        filteredRecords = authorizedRecords.filter(r => {
+            const mQ = !q || r.patientName.toLowerCase().includes(q) || r.details.toLowerCase().includes(q) || r.staffName.toLowerCase().includes(q);
+            const mD = dept === 'all' || r.dept === dept;
+            const mS = staff === 'all' || r.staffName === staff;
+            const dStr = (r.date || '').slice(0, 10);
+            const mF = !from || (dStr && dStr >= from);
+            const mT = !to || (dStr && dStr <= to);
+            return mQ && mD && mS && mF && mT;
+        });
+
+        renderTable();
+        updateStats();
+        renderCharts();
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('reportsBody');
+        const empty = document.getElementById('emptyState');
+        tbody.innerHTML = '';
+        if (filteredRecords.length === 0) {
+            empty.style.display = 'block';
+            return;
+        }
+        empty.style.display = 'none';
+
+        filteredRecords.forEach(r => {
+            const badgeClass = r.dept === 'radiology' ? 'dept-lab' : `dept-${r.dept}`;
+            const safeName = r.patientName.replace(/'/g, "\\'");
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${r.date || '-'}</td>
+                <td><span class="badge-dept ${badgeClass}">${r.deptLabel}</span></td>
+                <td><span class="patient-link" onclick="openPatientProfile('${safeName}')">${r.patientName}</span></td>
+                <td>${r.staffName}</td>
+                <td>${r.details}</td>
+                <td>${r.amount > 0 ? r.amount.toLocaleString() + ' د.ع' : '-'}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderPatientDetailedReport() {
+        const q = document.getElementById('patientSelectInput').value.trim().toLowerCase();
+        const deptF = document.getElementById('patientDeptFilter').value;
+        const box = document.getElementById('patientReportContainer');
+
+        if (!q) {
+            box.innerHTML = `<div class="empty-state" style="background:#fff; border-radius:12px;"><i class="fa-solid fa-user-check"></i><h3>اختر مراجعاً لعرض ملفه التفصيلي</h3></div>`;
+            return;
+        }
+
+        const pObj = allPatients.find(p => (p.fullName || p.name || '').toLowerCase().includes(q) || String(p.cardNumber || p.code || '').toLowerCase() === q);
+        const history = authorizedRecords.filter(r => {
+            const mName = r.patientName.toLowerCase().includes(q) || (pObj && r.patientName === (pObj.fullName || pObj.name));
+            const mDept = deptF === 'all' || r.dept === deptF;
+            return mName && mDept;
+        }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        if (!pObj && history.length === 0) {
+            box.innerHTML = `<div class="empty-state" style="background:#fff; border-radius:12px;"><h3>لا توجد سجلات لهذا المراجع ضمن صلاحياتك</h3></div>`;
+            return;
+        }
+
+        const name = pObj ? (pObj.fullName || pObj.name) : history[0].patientName;
+        const card = pObj ? (pObj.cardNumber || pObj.code || '-') : '-';
+        const cat = pObj ? (pObj.category || '-') : '-';
+
+        let html = `
+            <div class="patient-profile-card">
+                <h3 style="margin:0; color:#0a58ca;"><i class="fa-solid fa-address-card"></i> الملف التفصيلي للمراجع: ${name}</h3>
+                <div class="patient-meta-grid">
+                    <div class="meta-box"><span>رقم البطاقة</span><strong>${card}</strong></div>
+                    <div class="meta-box"><span>الفئة</span><strong>${cat}</strong></div>
+                    <div class="meta-box"><span>مراجعات الأطباء</span><strong>${history.filter(h => h.dept === 'doctor').length}</strong></div>
+                    <div class="meta-box"><span>مراجعات الصيدلية</span><strong>${history.filter(h => h.dept === 'pharmacy').length}</strong></div>
+                    <div class="meta-box"><span>التحاليل والفروع التشخيصية</span><strong>${history.filter(h => h.dept === 'lab' || h.dept === 'radiology').length}</strong></div>
+                </div>
+            </div>`;
+
+        history.forEach(item => {
+            const cls = item.dept === 'pharmacy' ? 'pharmacy' : (item.dept === 'doctor' ? '' : 'lab');
+            html += `
+                <div class="timeline-item ${cls}">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <div><span class="badge-dept dept-${item.dept === 'radiology' ? 'lab' : item.dept}">${item.deptLabel}</span> <strong>${item.staffName}</strong></div>
+                        <span style="font-size:0.83rem; color:#666;">${item.date || '-'}</span>
+                    </div>
+                    <div>${item.details}</div>
+                </div>`;
+        });
+        box.innerHTML = html;
+    }
+    function renderReferralsTable() {
+        const tbody = document.getElementById('referralsBody');
+        const empty = document.getElementById('emptyReferrals');
+        const typeF = document.getElementById('referralTypeFilter').value;
+        const q = document.getElementById('referralSearch').value.trim().toLowerCase();
+
+        const uName = currentUser ? (currentUser.name || currentUser.fullName || '').trim() : '';
+        const role = currentUser ? (currentUser.role || currentUser.type || '').toLowerCase() : '';
+        const isGlobal = role.includes('admin') || role.includes('مدير') || role.includes('مراقب') || role.includes('متابعة');
+
+        const visibleRefs = allReferrals.filter(r => {
+            const mPerm = isGlobal || (uName && (r.fromStaff === uName || r.toStaff === uName));
+            const mType = typeF === 'all' || r.type === typeF;
+            const mQ = !q || (r.patientName || '').toLowerCase().includes(q) || (r.fromStaff || '').toLowerCase().includes(q) || (r.toStaff || '').toLowerCase().includes(q);
+            return mPerm && mType && mQ;
+        });
+
+        tbody.innerHTML = '';
+        if (visibleRefs.length === 0) {
+            empty.style.display = 'block';
+            return;
+        }
+        empty.style.display = 'none';
+
+        visibleRefs.forEach(r => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${r.date || '-'}</td>
+                <td><span class="badge-dept dept-referral">${r.typeLabel || 'إحالة'}</span></td>
+                <td><strong>${r.patientName || '-'}</strong></td>
+                <td>${r.fromStaff || '-'}</td>
+                <td>${r.toStaff || '-'}</td>
+                <td>${r.notes || '-'}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderAuditTable() {
+        const tbody = document.getElementById('auditBody');
+        const empty = document.getElementById('emptyAudit');
+        const logs = JSON.parse(localStorage.getItem('jumana_audit_logs') || '[]');
+        tbody.innerHTML = '';
+
+        const combined = logs.length > 0 ? logs : allRecords.map(r => ({
+            time: r.date,
+            user: r.staffName,
+            role: r.deptLabel,
+            action: 'إدخال سجل خدمة',
+            details: `${r.patientName} - ${r.details}`
+        }));
+
+        if (combined.length === 0) {
+            empty.style.display = 'block';
+            return;
+        }
+        empty.style.display = 'none';
+
+        combined.forEach(l => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${l.time || '-'}</td>
+                <td><strong>${l.user || '-'}</strong></td>
+                <td><span class="badge-dept dept-audit">${l.role || '-'}</span></td>
+                <td>${l.action || '-'}</td>
+                <td>${l.details || '-'}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+    function updateStats() {
+        document.getElementById('statTotal').textContent = filteredRecords.length;
+        const pSet = new Set(filteredRecords.map(r => r.patientName).filter(n => n !== 'غير محدد'));
+        document.getElementById('statPatients').textContent = pSet.size;
+        const disc = filteredRecords.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        document.getElementById('statDiscounts').textContent = disc.toLocaleString() + ' د.ع';
+        document.getElementById('statReferrals').textContent = allReferrals.length;
+    }
+
+    function renderCharts() {
+        if (typeof Chart === 'undefined') return;
+        const docC = filteredRecords.filter(r => r.dept === 'doctor').length;
+        const phmC = filteredRecords.filter(r => r.dept === 'pharmacy').length;
+        const labC = filteredRecords.filter(r => r.dept === 'lab').length;
+        const radC = filteredRecords.filter(r => r.dept === 'radiology').length;
+
+        if (deptChartInstance) deptChartInstance.destroy();
+        deptChartInstance = new Chart(document.getElementById('deptChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['العيادات والأطباء', 'الصيدلية', 'المختبر والتحاليل', 'الأشعة والسونار والفروع'],
+                datasets: [{ data: [docC, phmC, labC, radC], backgroundColor: ['#0d6efd', '#198754', '#f59e0b', '#8b5cf6'] }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo' } } } } }
+        });
+
+        const staffTotals = {};
+        filteredRecords.forEach(r => {
+            if (r.staffName && r.staffName !== 'غير محدد') {
+                staffTotals[r.staffName] = (staffTotals[r.staffName] || 0) + 1;
+            }
+        });
+
+        if (staffChartInstance) staffChartInstance.destroy();
+        staffChartInstance = new Chart(document.getElementById('staffChart'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(staffTotals),
+                datasets: [{ label: 'عدد الحركات المنفذة', data: Object.values(staffTotals), backgroundColor: '#0d6efd', borderRadius: 6 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    }
+
+    function sortTable(key) {
+        sortDirection *= -1;
+        filteredRecords.sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0) * sortDirection);
+        renderTable();
+    }
+
+    function resetFilters() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('deptFilter').value = 'all';
+        document.getElementById('staffFilter').value = 'all';
+        document.getElementById('dateFrom').value = '';
+        document.getElementById('dateTo').value = '';
+        applyFilters();
+    }
+
+    function prepareAndPrint() {
+        const deptSel = document.getElementById('deptFilter');
+        const staffSel = document.getElementById('staffFilter');
+        const deptText = deptSel.options[deptSel.selectedIndex].text;
+        const staffText = staffSel.style.display === 'none'
+            ? (currentUser ? (currentUser.name || currentUser.fullName) : '-')
+            : staffSel.options[staffSel.selectedIndex].text;
+
+        if (activeTab === 'patient') {
+            const pName = document.getElementById('patientSelectInput').value || 'مراجع';
+            document.getElementById('printSubtitle').textContent = `الملف الطبي التفصيلي للمراجع: ${pName} (يشمل الأطباء، الصيدليات، والفروع)`;
+        } else if (activeTab === 'referrals') {
+            document.getElementById('printSubtitle').textContent = 'سجل الإحالات الطبية والدوائية المعتمد';
+        } else {
+            document.getElementById('printSubtitle').textContent = `التقرير التفصيلي | القسم: ${deptText} | الكادر: ${staffText}`;
+        }
+
+        document.getElementById('printUser').textContent = 'المستخرج: ' + (currentUser ? (currentUser.name || currentUser.fullName) : '-');
+        document.getElementById('printDate').textContent = 'تاريخ الطباعة: ' + new Date().toLocaleString('ar-IQ');
+        window.print();
+    }
+
+    window.addEventListener('storage', loadSystemData);
+    window.addEventListener('DOMContentLoaded', loadSystemData);
+</script>
+</body>
+</html>

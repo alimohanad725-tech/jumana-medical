@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدير المشروع، الكوادر، والصلاحيات | جمعية جمانة الإنسانية</title>
+    <script src="supabase-config.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <script>
+        var h = "https://";
+        document.write('<li'+'nk rel="stylesheet" href="'+h+'cdn.jsdelivr.net/npm/@fontsource/cairo@5.0.0/index.min.css">');
+        document.write('<scr'+'ipt src="'+h+'cdn.jsdelivr.net/npm/chart.js"></scr'+'ipt>');
+    </script>
+    <style>
+        .admin-lock-banner {
+            background: linear-gradient(135deg, #0f172a, #1e3a8a);
+            color: #ffffff; border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .matrix-box {
+            margin-top: 14px; background: #f8fafc; border: 1.5px solid #cbd5e1;
+            border-radius: 12px; padding: 14px;
+        }
+        .matrix-box h4 { margin: 0 0 10px; color: var(--teal-dark); font-size: 0.92rem; }
+        .matrix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+        .chk-card {
+            background: #ffffff; border: 1px solid var(--border); border-radius: 8px;
+            padding: 8px 11px; display: flex; align-items: center; gap: 8px;
+            font-size: 0.83rem; font-weight: 700; cursor: pointer;
+        }
+        .isolation-note {
+            margin-top: 10px; background: #fef3c7; border: 1px solid #fcd34d;
+            color: #92400e; padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;
+        }
+        .action-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+        .btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 7px; border: none; cursor: pointer; font-weight: 700; color: #fff; }
+        @media print {
+            body * { visibility: hidden; }
+            #printStaffModal, #printStaffModal * { visibility: visible; }
+            #printStaffModal { position: fixed; inset: 0; background: #fff !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="brand-box">
+            <div class="brand-logo"><img id="sidebarLogo" class="dynamic-logo" src="logo.png" alt="شعار الجمعية"></div>
+            <h2>جمعية جمانة الإنسانية</h2>
+            <small>المنظومة الصحية والمختبرية المتكاملة</small>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="home.html" class="nav-link">📊 لوحة القيادة والمخططات</a>
+            <a href="patients.html" class="nav-link">🪪 المراجعون والكارت الطبي</a>
+            <a href="doctors.html" class="nav-link">🩺 الأطباء والوصفات الطبية</a>
+            <a href="lab.html" class="nav-link">🔬 المختبر والأشعة والمفراس</a>
+            <a href="pharmacy.html" class="nav-link">💊 الصيدلية والصيادلة</a>
+            <a href="staff.html" class="nav-link active">👥 الموظفون والصلاحيات</a>
+            <a href="reports.html" class="nav-link">📑 مركز التقارير الشاملة</a>
+            <a href="settings.html" class="nav-link">⚙️ الإعدادات والشركاء</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <strong id="userNameDisplay">مدير المشروع</strong>
+                <span id="userRoleDisplay">الصلاحية العليا (Admin)</span>
+            </div>
+            <button type="button" class="btn-logout">🚪 تسجيل الخروج</button>
+            <div class="dev-sign">إعداد وتصميم: <strong>Eng Mohannad Naieem</strong></div>
+        </div>
+    </aside>
+    <main class="main-area">
+        <div class="admin-lock-banner">
+            <div>
+                <h2 style="margin:0; font-size:1.15rem;">🛡️ الإدارة المركزية — صلاحية مدير المشروع الحصرية</h2>
+                <small style="opacity:0.88;">إدارة الكوادر، التصنيفات الوظيفية، مصفوفة الصلاحيات والعزل، وتحديث التقارير التلقائي</small>
+            </div>
+            <span class="badge badge-yellow">🔒 صفحة محمية لمدير المشروع فقط</span>
+        </div>
+
+        <section class="kpi-grid">
+            <div class="kpi-box">
+                <div class="kpi-info"><span>إجمالي الكوادر</span><strong id="stKpiTotal">0</strong></div>
+                <div class="kpi-icon" style="background:#f0fdfa; color:#0d9488;">👥</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الأطباء</span><strong id="stKpiDoctors">0</strong></div>
+                <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">🩺</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الصيادلة</span><strong id="stKpiPharms">0</strong></div>
+                <div class="kpi-icon" style="background:#dcfce7; color:#16a34a;">💊</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>المختبر والأشعة والمفراس</span><strong id="stKpiDiag">0</strong></div>
+                <div class="kpi-icon" style="background:#f3e8ff; color:#7e22ce;">🔬</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>الإداريون</span><strong id="stKpiAdmin">0</strong></div>
+                <div class="kpi-icon" style="background:#fef3c7; color:#d97706;">🪪</div>
+            </div>
+            <div class="kpi-box">
+                <div class="kpi-info"><span>المراقبون</span><strong id="stKpiAuditors">0</strong></div>
+                <div class="kpi-icon" style="background:#ffe4e6; color:#e11d48;">👁️</div>
+            </div>
+        </section>
+
+        <section class="panel-card">
+            <div class="panel-header">
+                <h3 id="staffFormTitle">📝 إضافة / تعديل بيانات موظف، طبيب، صيدلاني، كادر تشخيصي، أو مدير المشروع</h3>
+            </div>
+
+            <input type="hidden" id="staffEditId">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>الاسم الكامل *</label>
+                    <input type="text" id="stFullName" placeholder="الاسم الرباعي أو اللقب العلمي">
+                </div>
+                <div class="form-group">
+                    <label>رقم الموبايل *</label>
+                    <input type="text" id="stMobile" placeholder="077XXXXXXXX">
+                </div>
+                <div class="form-group">
+                    <label>التصنيف الوظيفي الدقيق *</label>
+                    <select id="stRoleCategory">
+                        <option value="admin">👑 مدير المشروع (صلاحية كاملة)</option>
+                        <option value="manager">🗂️ موظف إداري / استعلامات</option>
+                        <option value="doctor">🩺 طبيب اختصاص (عيادة مستقلة)</option>
+                        <option value="pharmacy">💊 صيدلاني (صيدلية مستقلة)</option>
+                        <option value="lab">🧪 مختبر وتحليلات مرضية</option>
+                        <option value="xray">🩻 أشعة وسونار (X-Ray / Sonar)</option>
+                        <option value="ct">🧠 مفراس ورنين (CT / MRI)</option>
+                        <option value="ecg">💓 تخطيط قلب ودماغ (ECG / EEG)</option>
+                        <option value="auditor">👁️ مراقب جودة ومتابعة (قراءة ومراقبة فقط)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>العمل الموكل إليه / اسم العيادة أو الصيدلية أو القسم *</label>
+                    <input type="text" id="stWorkUnit" placeholder="مثال: عيادة الباطنية / صيدلية الشفاء / وحدة المفراس">
+                </div>
+                <div class="form-group">
+                    <label>اسم المستخدم للدخول *</label>
+                    <input type="text" id="stUsername" placeholder="username">
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور *</label>
+                    <input type="text" id="stPassword" placeholder="كلمة مرور الدخول">
+                </div>
+                <div class="form-group">
+                    <label>حالة الحساب</label>
+                    <select id="stStatus">
+                        <option value="active">نشط ومفعّل ✅</option>
+                        <option value="suspended">موقوف مؤقتاً ⛔</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ملاحظات إدارية</label>
+                    <input type="text" id="stAdminNotes" placeholder="تفاصيل العقد أو الدوام...">
+                </div>
+            </div>
+            <!-- مصفوفة الصلاحيات، الوصول للتقارير الخاصة، والعزل التام -->
+            <div class="matrix-box">
+                <h4>🔐 مصفوفة السماحيات (الصفحات، الحقول، والوصول للتقارير الخاصة لكل طبيب وصيدلاني وقسم):</h4>
+                <div class="matrix-grid">
+                    <label class="chk-card"><input type="checkbox" id="permPagePatients"> 🪪 صفحة المراجعين والبطاقات</label>
+                    <label class="chk-card"><input type="checkbox" id="permPageDoctors"> 🩺 صفحة عيادة الطبيب والوصفات</label>
+                    <label class="chk-card"><input type="checkbox" id="permPageLab"> 🔬 صفحة المختبر والأشعة والمفراس</label>
+                    <label class="chk-card"><input type="checkbox" id="permPagePharmacy"> 💊 صفحة الصيدلية والمخزون</label>
+                    <label class="chk-card"><input type="checkbox" id="permOwnReportOnly" checked> 📑 الوصول لتقريره الشخصي/قسمه فقط (معزول)</label>
+                    <label class="chk-card"><input type="checkbox" id="permAllReportsAudit"> 👁️ مراقبة تقارير جميع الأقسام (للمراقبين والمدير)</label>
+                    <label class="chk-card"><input type="checkbox" id="permCanWrite" checked> ✍️ السماح بإدخال وتعديل البيانات</label>
+                    <label class="chk-card"><input type="checkbox" id="permCanPrint" checked> 🖨️ السماح بالطباعة الرسمية</label>
+                </div>
+                <div class="isolation-note">
+                    🛡️ سياسة العزل الصارمة مفعّلة تلقائياً: يُمنع تداخل بيانات وتقارير الأطباء والصيادلة والأقسام التشخيصية فيما بينهم؛ ولا يرى أي طبيب أو صيدلاني سوى بياناته وتقريره الخاص فقط.
+                </div>
+            </div>
+
+            <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-teal" id="saveStaffBtn">💾 حفظ بيانات الكادر وتحديث التقارير المرتبطة</button>
+                <button type="button" class="btn btn-gray" id="resetStaffBtn">حساب جديد / إلغاء</button>
+            </div>
+        </section>
+        <!-- جدول الكوادر مع آلية الفرز المتقدمة وطباعة تقارير الأداء -->
+        <section class="panel-card">
+            <div class="panel-header" style="flex-wrap:wrap; gap:10px;">
+                <h3>سجل الكوادر الإدارية والطبية والصيدلانية والتشخيصية</h3>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <select id="filterRoleSelect" style="min-width:190px;">
+                        <option value="all">🔍 فرز: جميع التصنيفات</option>
+                        <option value="admin">👑 مدير المشروع</option>
+                        <option value="manager">🗂️ الإداريون</option>
+                        <option value="doctor">🩺 الأطباء</option>
+                        <option value="pharmacy">💊 الصيادلة</option>
+                        <option value="diag">🔬 المختبر والأشعة والمفراس والتخطيط</option>
+                        <option value="auditor">👁️ المراقبون</option>
+                    </select>
+                    <input type="text" id="searchStaffInput" placeholder="ابحث بالاسم أو الموبايل أو العمل..." style="width:230px;">
+                    <button type="button" class="btn btn-blue" id="printStaffRosterBtn">🖨️ طباعة الكشف المفرز</button>
+                </div>
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>الاسم الكامل والموبايل</th>
+                            <th>التصنيف الوظيفي</th>
+                            <th>العمل الموكل / العيادة / الصيدلية</th>
+                            <th>اسم المستخدم</th>
+                            <th>الصلاحيات والعزل</th>
+                            <th>الحالة</th>
+                            <th>تعديل وتقرير العمل</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- المخططات البيانية للكوادر -->
+        <section class="charts-grid">
+            <div class="panel-card">
+                <div class="panel-header"><h3>📊 توزيع الكوادر حسب التصنيف الوظيفي</h3></div>
+                <div class="chart-box"><canvas id="staffRolesBarChart"></canvas></div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-header"><h3>🍩 حالة الحسابات الإدارية والطبية (نشط / موقوف)</h3></div>
+                <div class="chart-box"><canvas id="staffStatusDoughnutChart"></canvas></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- نافذة معاينة وطباعة تقرير عمل الموظف أو الكشف الإداري -->
+<div id="printStaffModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:9999; align-items:center; justify-content:center; padding:15px;">
+    <div style="background:#ffffff; border-radius:16px; max-width:720px; width:100%; padding:24px; max-height:92vh; overflow-y:auto;">
+        <div id="printableStaffArea"></div>
+        <div class="no-print" style="margin-top:16px; display:flex; gap:10px; justify-content:center;">
+            <button type="button" class="btn btn-teal" onclick="window.print()">🖨️ طباعة الآن</button>
+            <button type="button" class="btn btn-gray" onclick="document.getElementById('printStaffModal').style.display='none'">إغلاق</button>
+        </div>
+    </div>
+</div>
+<script>
+    var staffRecords = JSON.parse(localStorage.getItem('jumana_staff') || '[]');
+    var roleLabels = {
+        admin: '👑 مدير المشروع',
+        manager: '🗂️ موظف إداري',
+        doctor: '🩺 طبيب اختصاص',
+        pharmacy: '💊 صيدلاني',
+        lab: '🧪 مختبر وتحليلات',
+        xray: '🩻 أشعة وسونار',
+        ct: '🧠 مفراس ورنين',
+        ecg: '💓 تخطيط قلب/دماغ',
+        auditor: '👁️ مراقب جودة ومتابعة'
+    };
+
+    // ضبط الصلاحيات والعزل تلقائياً عند تغيير التصنيف الوظيفي
+    document.getElementById('stRoleCategory').onchange = function() {
+        var r = this.value;
+        document.getElementById('permPagePatients').checked = (r === 'admin' || r === 'manager' || r === 'auditor');
+        document.getElementById('permPageDoctors').checked = (r === 'admin' || r === 'doctor' || r === 'auditor');
+        document.getElementById('permPageLab').checked = (r === 'admin' || r === 'lab' || r === 'xray' || r === 'ct' || r === 'ecg' || r === 'auditor');
+        document.getElementById('permPagePharmacy').checked = (r === 'admin' || r === 'pharmacy' || r === 'auditor');
+        document.getElementById('permOwnReportOnly').checked = (r !== 'admin' && r !== 'auditor');
+        document.getElementById('permAllReportsAudit').checked = (r === 'admin' || r === 'auditor');
+        document.getElementById('permCanWrite').checked = (r !== 'auditor');
+        document.getElementById('permCanPrint').checked = true;
+    };
+
+    // تحديث اسم ومكان عمل الموظف/الطبيب/الصيدلي في كافة التقارير والسجلات السابقة تلقائياً
+    function cascadeUpdateAllReports(staffId, oldName, newName, newWorkUnit) {
+        if (!oldName || (oldName === newName && !newWorkUnit)) return;
+
+        var rxList = JSON.parse(localStorage.getItem('jumana_prescriptions') || '[]');
+        var rxChanged = false;
+        rxList.forEach(function(rx) {
+            if (rx.doctor_id === staffId || rx.doctor_name === oldName) {
+                rx.doctor_name = newName;
+                if (newWorkUnit) rx.clinic_name = newWorkUnit;
+                rxChanged = true;
+            }
+            if (rx.dispensed_by_pharmacist === oldName) {
+                rx.dispensed_by_pharmacist = newName;
+                if (newWorkUnit) rx.dispensed_by_pharmacy = newWorkUnit;
+                rxChanged = true;
+            }
+        });
+        if (rxChanged) localStorage.setItem('jumana_prescriptions', JSON.stringify(rxList));
+
+        var diagList = JSON.parse(localStorage.getItem('jumana_diagnostics') || '[]');
+        var diagChanged = false;
+        diagList.forEach(function(d) {
+            if (d.doctor_id === staffId || d.operator_name === oldName) {
+                if (d.doctor_id === staffId) d.doctor_name = newName;
+                if (d.operator_name === oldName) d.operator_name = newName;
+                diagChanged = true;
+            }
+        });
+        if (diagChanged) localStorage.setItem('jumana_diagnostics', JSON.stringify(diagList));
+
+        var refList = JSON.parse(localStorage.getItem('jumana_referrals') || '[]');
+        var refChanged = false;
+        refList.forEach(function(rf) {
+            if (rf.from_doctor === oldName) { rf.from_doctor = newName; refChanged = true; }
+            if (rf.to_doctor_id === staffId) { rf.to_doctor_name = newName + ' — ' + newWorkUnit; refChanged = true; }
+        });
+        if (refChanged) localStorage.setItem('jumana_referrals', JSON.stringify(refList));
+    }
+
+    function saveStaffMember() {
+        var id = document.getElementById('staffEditId').value;
+        var fullName = document.getElementById('stFullName').value.trim();
+        var mobile = document.getElementById('stMobile').value.trim();
+        var roleCat = document.getElementById('stRoleCategory').value;
+        var workUnit = document.getElementById('stWorkUnit').value.trim();
+        var username = document.getElementById('stUsername').value.trim();
+        var password = document.getElementById('stPassword').value.trim();
+        var status = document.getElementById('stStatus').value;
+        var notes = document.getElementById('stAdminNotes').value.trim();
+
+        if (!fullName || !mobile || !workUnit || !username || !password) {
+            return alert('يرجى إكمال الحقول الأساسية (الاسم، الموبايل، العمل الموكل، اسم المستخدم، وكلمة المرور)');
+        }
+
+        var permsObj = {
+            page_patients: document.getElementById('permPagePatients').checked,
+            page_doctors: document.getElementById('permPageDoctors').checked,
+            page_lab: document.getElementById('permPageLab').checked,
+            page_pharmacy: document.getElementById('permPagePharmacy').checked,
+            own_report_only: document.getElementById('permOwnReportOnly').checked,
+            all_reports_audit: document.getElementById('permAllReportsAudit').checked,
+            can_write: document.getElementById('permCanWrite').checked,
+            can_print: document.getElementById('permCanPrint').checked
+        };
+
+        if (id) {
+            var idx = staffRecords.findIndex(function(x) { return x.id === id; });
+            if (idx !== -1) {
+                var oldName = staffRecords[idx].full_name;
+                staffRecords[idx].full_name = fullName;
+                staffRecords[idx].mobile = mobile;
+                staffRecords[idx].role_category = roleCat;
+                staffRecords[idx].work_unit = workUnit;
+                staffRecords[idx].username = username;
+                staffRecords[idx].password = password;
+                staffRecords[idx].status = status;
+                staffRecords[idx].admin_notes = notes;
+                staffRecords[idx].permissions = permsObj;
+                cascadeUpdateAllReports(id, oldName, fullName, workUnit);
+            }
+        } else {
+            staffRecords.unshift({
+                id: 'st_' + Date.now(),
+                full_name: fullName,
+                mobile: mobile,
+                role_category: roleCat,
+                work_unit: workUnit,
+                username: username,
+                password: password,
+                status: status,
+                admin_notes: notes,
+                permissions: permsObj,
+                created_at: new Date().toISOString().split('T')[0]
+            });
+        }
+
+        localStorage.setItem('jumana_staff', JSON.stringify(staffRecords));
+        var docsOnly = staffRecords.filter(function(s) { return s.role_category === 'doctor' && s.status === 'active'; });
+        localStorage.setItem('jumana_doctors', JSON.stringify(docsOnly));
+
+        resetStaffForm(); renderStaffAll();
+        alert('✅ تم حفظ بيانات الكادر وتحديث جميع التقارير والسجلات المرتبطة تلقائياً!');
+    }
+    var staffRoleChartInst = null, staffStatusChartInst = null;
+
+    function resetStaffForm() {
+        ['staffEditId', 'stFullName', 'stMobile', 'stWorkUnit', 'stUsername', 'stPassword', 'stAdminNotes'].forEach(function(k) {
+            document.getElementById(k).value = '';
+        });
+        document.getElementById('stRoleCategory').value = 'admin';
+        document.getElementById('stStatus').value = 'active';
+        document.getElementById('staffFormTitle').innerText = '📝 إضافة / تعديل بيانات موظف، طبيب، صيدلاني، كادر تشخيصي، أو مدير المشروع';
+    }
+
+    function editStaffMember(id) {
+        var s = staffRecords.find(function(x) { return x.id === id; }); if (!s) return;
+        document.getElementById('staffEditId').value = s.id;
+        document.getElementById('stFullName').value = s.full_name;
+        document.getElementById('stMobile').value = s.mobile || '';
+        document.getElementById('stRoleCategory').value = s.role_category;
+        document.getElementById('stWorkUnit').value = s.work_unit || '';
+        document.getElementById('stUsername').value = s.username;
+        document.getElementById('stPassword').value = s.password;
+        document.getElementById('stStatus').value = s.status || 'active';
+        document.getElementById('stAdminNotes').value = s.admin_notes || '';
+
+        var p = s.permissions || {};
+        document.getElementById('permPagePatients').checked = !!p.page_patients;
+        document.getElementById('permPageDoctors').checked = !!p.page_doctors;
+        document.getElementById('permPageLab').checked = !!p.page_lab;
+        document.getElementById('permPagePharmacy').checked = !!p.page_pharmacy;
+        document.getElementById('permOwnReportOnly').checked = !!p.own_report_only;
+        document.getElementById('permAllReportsAudit').checked = !!p.all_reports_audit;
+        document.getElementById('permCanWrite').checked = p.can_write !== false;
+        document.getElementById('permCanPrint').checked = p.can_print !== false;
+
+        document.getElementById('staffFormTitle').innerText = '✏️ تعديل بيانات وصلاحيات: ' + s.full_name;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteStaffMember(id) {
+        if (!confirm('هل أنت متأكد من حذف هذا الحساب نهائياً؟')) return;
+        staffRecords = staffRecords.filter(function(x) { return x.id !== id; });
+        localStorage.setItem('jumana_staff', JSON.stringify(staffRecords));
+        renderStaffAll();
+    }
+    function printStaffWorkReport(id) {
+        var s = staffRecords.find(function(x) { return x.id === id; }); if (!s) return;
+        var rxList = JSON.parse(localStorage.getItem('jumana_prescriptions') || '[]');
+        var diagList = JSON.parse(localStorage.getItem('jumana_diagnostics') || '[]');
+        var ptList = JSON.parse(localStorage.getItem('jumana_patients') || '[]');
+
+        var workCount = 0, workDetails = '';
+        if (s.role_category === 'doctor') {
+            var myRx = rxList.filter(function(r) { return r.doctor_id === s.id || r.doctor_name === s.full_name; });
+            workCount = myRx.length;
+            workDetails = 'إجمالي الوصفات والكشوفات الطبية الصادرة من عيادته: <strong>' + workCount + '</strong>';
+        } else if (s.role_category === 'pharmacy') {
+            var myDisp = rxList.filter(function(r) { return r.dispensed_by_pharmacist === s.full_name; });
+            workCount = myDisp.length;
+            workDetails = 'إجمالي الوصفات التي قام بصرفها وتوثيقها: <strong>' + workCount + '</strong>';
+        } else if (['lab', 'xray', 'ct', 'ecg'].includes(s.role_category)) {
+            var myDiags = diagList.filter(function(d) { return d.department === s.role_category; });
+            workCount = myDiags.length;
+            workDetails = 'إجمالي الفحوصات التشخيصية المنجزة في قسمه: <strong>' + workCount + '</strong>';
+        } else {
+            workCount = ptList.length;
+            workDetails = 'إجمالي المراجعين والملفات الإدارية المسجلة بالنظام: <strong>' + workCount + '</strong>';
+        }
+
+        var area = document.getElementById('printableStaffArea');
+        area.innerHTML = '<div style="border:2px solid #0f766e; border-radius:14px; padding:22px; font-family:Cairo,Tahoma;">' +
+            '<div style="text-align:center; border-bottom:2px solid #0f766e; padding-bottom:10px; margin-bottom:14px;">' +
+            '<h2 style="margin:0; color:#0f766e;">جمعية جمانة الإنسانية</h2>' +
+            '<strong style="color:#1e3a8a;">📑 تقرير الأداء والعمل الرسمي للكوادر</strong></div>' +
+            '<p><strong>الاسم الكامل:</strong> ' + s.full_name + ' | <strong>رقم الموبايل:</strong> ' + (s.mobile || '-') + '</p>' +
+            '<p><strong>التصنيف الوظيفي:</strong> ' + (roleLabels[s.role_category] || s.role_category) + ' | <strong>مكان العمل:</strong> ' + s.work_unit + '</p>' +
+            '<p><strong>حالة الحساب:</strong> ' + (s.status === 'active' ? 'نشط ومفعّل' : 'موقوف') + ' | <strong>تاريخ التقرير:</strong> ' + new Date().toISOString().split('T')[0] + '</p>' +
+            '<div style="background:#f0fdfa; border:1px solid #99f6e4; padding:14px; border-radius:8px; margin:12px 0;">' + workDetails + '</div>' +
+            '<p style="font-size:0.85rem; color:#475569;"><strong>ملاحظات إدارية:</strong> ' + (s.admin_notes || 'لا توجد ملاحظات') + '</p>' +
+            '<div style="margin-top:20px; text-align:left; font-size:0.85rem;">اعتماد وتوقيع: <strong>مدير المشروع</strong></div></div>';
+        document.getElementById('printStaffModal').style.display = 'flex';
+    }
+
+    function printFilteredRoster() {
+        var filterRole = document.getElementById('filterRoleSelect').value;
+        var list = staffRecords.filter(function(s) {
+            if (filterRole === 'all') return true;
+            if (filterRole === 'diag') return ['lab', 'xray', 'ct', 'ecg'].includes(s.role_category);
+            return s.role_category === filterRole;
+        });
+        var rows = '';
+        list.forEach(function(s) {
+            rows += '<tr><td style="border:1px solid #cbd5e1; padding:7px;">' + s.full_name + '</td><td style="border:1px solid #cbd5e1; padding:7px;">' + (s.mobile || '-') + '</td><td style="border:1px solid #cbd5e1; padding:7px;">' + (roleLabels[s.role_category] || s.role_category) + '</td><td style="border:1px solid #cbd5e1; padding:7px;">' + s.work_unit + '</td></tr>';
+        });
+        if (!rows) rows = '<tr><td colspan="4" style="text-align:center; padding:12px;">لا توجد بيانات مطابقة للفرز</td></tr>';
+        document.getElementById('printableStaffArea').innerHTML = '<div style="font-family:Cairo,Tahoma; padding:10px;"><h2 style="text-align:center; color:#0f766e; margin:0 0 6px;">جمعية جمانة الإنسانية</h2><p style="text-align:center; margin:0 0 14px; font-weight:bold;">كشف الكوادر الإدارية والطبية المعتمدة</p><table style="width:100%; border-collapse:collapse; font-size:0.85rem;"><thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1; padding:7px;">الاسم</th><th style="border:1px solid #cbd5e1; padding:7px;">الموبايل</th><th style="border:1px solid #cbd5e1; padding:7px;">التصنيف</th><th style="border:1px solid #cbd5e1; padding:7px;">العمل الموكل</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+        document.getElementById('printStaffModal').style.display = 'flex';
+    }
+    function renderStaffAll() {
+        var filterRole = document.getElementById('filterRoleSelect').value;
+        var q = document.getElementById('searchStaffInput').value.toLowerCase();
+
+        var cDoc = 0, cPh = 0, cDiag = 0, cAdm = 0, cAud = 0, cAct = 0, cSusp = 0;
+        staffRecords.forEach(function(s) {
+            if (s.role_category === 'doctor') cDoc++;
+            else if (s.role_category === 'pharmacy') cPh++;
+            else if (['lab', 'xray', 'ct', 'ecg'].includes(s.role_category)) cDiag++;
+            else if (s.role_category === 'auditor') cAud++;
+            else cAdm++;
+            if (s.status === 'active') cAct++; else cSusp++;
+        });
+
+        document.getElementById('stKpiTotal').innerText = staffRecords.length;
+        document.getElementById('stKpiDoctors').innerText = cDoc;
+        document.getElementById('stKpiPharms').innerText = cPh;
+        document.getElementById('stKpiDiag').innerText = cDiag;
+        document.getElementById('stKpiAdmin').innerText = cAdm;
+        document.getElementById('stKpiAuditors').innerText = cAud;
+
+        var tbody = document.getElementById('staffTableBody'); tbody.innerHTML = '';
+        var filtered = staffRecords.filter(function(s) {
+            var matchRole = (filterRole === 'all') || (filterRole === 'diag' && ['lab', 'xray', 'ct', 'ecg'].includes(s.role_category)) || (s.role_category === filterRole);
+            var matchText = s.full_name.toLowerCase().includes(q) || (s.mobile || '').includes(q) || (s.work_unit || '').toLowerCase().includes(q);
+            return matchRole && matchText;
+        });
+
+        if (!filtered.length) {
+            var tr0 = document.createElement('tr'); var td0 = document.createElement('td');
+            td0.colSpan = 7; td0.style.cssText = 'text-align:center; color:var(--muted); padding:20px;';
+            td0.innerText = 'لا توجد حسابات مسجلة حالياً — أضف مدير المشروع والكوادر من النموذج أعلاه';
+            tr0.appendChild(td0); tbody.appendChild(tr0);
+        }
+
+        filtered.forEach(function(s) {
+            var tr = document.createElement('tr');
+            var p = s.permissions || {};
+            var permSummary = (p.all_reports_audit ? 'مراقبة شاملة' : 'معزول (تقريره فقط)') + (p.can_write === false ? ' • قراءة فقط' : ' • إدخال وتعديل');
+
+            var c1 = document.createElement('td'); c1.innerHTML = '<strong>' + s.full_name + '</strong><br><small style="color:var(--muted);">📱 ' + (s.mobile || '-') + '</small>';
+            var c2 = document.createElement('td'); c2.innerText = roleLabels[s.role_category] || s.role_category;
+            var c3 = document.createElement('td'); c3.innerText = s.work_unit || '-';
+            var c4 = document.createElement('td'); c4.innerHTML = '<code>' + s.username + '</code>';
+            var c5 = document.createElement('td'); c5.innerHTML = '<small style="color:var(--teal-dark); font-weight:700;">' + permSummary + '</small>';
+            var c6 = document.createElement('td'); c6.innerHTML = s.status === 'active' ? '<span class="badge badge-green">نشط</span>' : '<span class="badge badge-red">موقوف</span>';
+
+            var c7 = document.createElement('td');
+            var wrap = document.createElement('div'); wrap.className = 'action-btns';
+            var bEd = document.createElement('button'); bEd.className = 'btn-sm'; bEd.style.background = '#d97706'; bEd.innerText = '✏️ تعديل'; bEd.onclick = function() { editStaffMember(s.id); };
+            var bRp = document.createElement('button'); bRp.className = 'btn-sm'; bRp.style.background = '#0284c7'; bRp.innerText = '📑 تقريره'; bRp.onclick = function() { printStaffWorkReport(s.id); };
+            var bDl = document.createElement('button'); bDl.className = 'btn-sm'; bDl.style.background = '#dc2626'; bDl.innerText = '🗑️'; bDl.onclick = function() { deleteStaffMember(s.id); };
+            wrap.appendChild(bEd); wrap.appendChild(bRp); wrap.appendChild(bDl);
+            c7.appendChild(wrap);
+
+            [c1, c2, c3, c4, c5, c6, c7].forEach(function(cell) { tr.appendChild(cell); });
+            tbody.appendChild(tr);
+        });
+
+        if (staffRoleChartInst) staffRoleChartInst.destroy();
+        staffRoleChartInst = new Chart(document.getElementById('staffRolesBarChart'), {
+            type: 'bar',
+            data: { labels: ['أطباء', 'صيادلة', 'مختبر وأشعة ومفراس', 'إداريون', 'مراقبون'], datasets: [{ label: 'العدد', data: [cDoc, cPh, cDiag, cAdm, cAud], backgroundColor: ['#0284c7', '#16a34a', '#7e22ce', '#d97706', '#e11d48'], borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        });
+
+        if (staffStatusChartInst) staffStatusChartInst.destroy();
+        staffStatusChartInst = new Chart(document.getElementById('staffStatusDoughnutChart'), {
+            type: 'doughnut',
+            data: { labels: ['حسابات نشطة', 'حسابات موقوفة'], datasets: [{ data: [cAct, cSusp], backgroundColor: ['#0d9488', '#dc2626'] }] },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    document.getElementById('saveStaffBtn').onclick = saveStaffMember;
+    document.getElementById('resetStaffBtn').onclick = resetStaffForm;
+    document.getElementById('filterRoleSelect').onchange = renderStaffAll;
+    document.getElementById('searchStaffInput').oninput = renderStaffAll;
+    document.getElementById('printStaffRosterBtn').onclick = printFilteredRoster;
+
+    renderStaffAll();
+</script>
+</body>
+</html>

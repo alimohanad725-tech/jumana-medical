@@ -1,0 +1,170 @@
+// =========================================================================
+// ملف الربط السحابي الكامل والمؤمن لمنظومة جمعية جمانة الإنسانية
+// إعداد وتصميم: Eng Mohannad Naieem
+// =========================================================================
+
+var PROJECT_REF = 'qlokvvejrgdopsfgaxms';
+var SUPABASE_URL = 'https://' + PROJECT_REF + '.supabase.co';
+var SUPABASE_ANON_KEY = 'sb_publishable_NSupGBHuX5NPL5_7m7qctw_UTOeefDn';
+var SUPABASE_SDK_URL = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2';
+
+var jumanaSupabase = null;
+
+(function initJumanaCloud() {
+    if (!window.supabase) {
+        const script = document.createElement('script');
+        script.src = SUPABASE_SDK_URL;
+        script.onload = setupJumanaClient;
+        script.onerror = function() {
+            console.error('فشل تحميل مكتبة Supabase');
+        };
+        document.head.appendChild(script);
+    } else {
+        setupJumanaClient();
+    }
+})();
+
+function setupJumanaClient() {
+    try {
+        jumanaSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        console.log('تم الاتصال بنجاح بقاعدة البيانات السحابية');
+        syncCloudToLocal();
+    } catch (e) {
+        console.error('خطأ في تهيئة الاتصال:', e);
+    }
+}
+
+window.addEventListener('load', function() {
+    const passInput = document.querySelector('input[type="password"]');
+    const userInput = document.querySelector('input[type="text"]');
+    const allBtns = Array.from(document.querySelectorAll('button, input[type="submit"]'));
+    const loginBtn = allBtns.find(b => (b.innerText || b.value || '').includes('دخول')) || allBtns[allBtns.length - 1];
+
+    if (!passInput || !userInput || !loginBtn) return;
+
+    // إلغاء أي أحداث قديمة متداخلة على الزر أو النموذج
+    const newBtn = loginBtn.cloneNode(true);
+    loginBtn.parentNode.replaceChild(newBtn, loginBtn);
+
+    const form = passInput.closest('form');
+    if (form) {
+        form.onsubmit = function(e) { e.preventDefault(); return false; };
+    }
+
+    async function handleCloudAuth(e) {
+        if (e) e.preventDefault();
+        const username = userInput.value.trim();
+        const password = passInput.value.trim();
+
+        if (!username || !password) {
+            alert('يرجى إدخال اسم المستخدم وكلمة المرور');
+            return;
+        }
+
+        if (!jumanaSupabase) {
+            alert('جاري الاتصال بالسحابة، انتظر ثانية واحدة ثم اضغط دخول مرة أخرى.');
+            return;
+        }
+
+        const oldHtml = newBtn.innerHTML;
+        newBtn.disabled = true;
+        newBtn.innerHTML = 'جاري التحقق الآمن...';
+
+        const res = await window.JumanaDB.login(username, password);
+        newBtn.disabled = false;
+        newBtn.innerHTML = oldHtml;
+
+        if (res && res.success) {
+            window.location.href = 'home.html';
+        } else {
+            alert('فشل الدخول: ' + (res ? res.message : 'تحقق من اسم المستخدم وكلمة المرور'));
+        }
+    }
+
+    newBtn.addEventListener('click', handleCloudAuth);
+    passInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') handleCloudAuth(e);
+    });
+});
+
+window.JumanaDB = {
+    async login(username, password) {
+        if (!jumanaSupabase) return { success: false, message: 'الاتصال السحابي غير جاهز بعد' };
+        const { data, error } = await jumanaSupabase.rpc('secure_staff_login', {
+            p_username: username,
+            p_password: password
+        });
+        if (error) return { success: false, message: error.message };
+        if (data && data.success) {
+            const userObj = {
+                id: data.user.id,
+                username: data.user.username,
+                name: data.user.full_name,
+                fullName: data.user.full_name,
+                role: data.user.role,
+                specialty: data.user.specialty,
+                permissions: data.user.permissions
+            };
+            localStorage.setItem('jumana_current_user', JSON.stringify(userObj));
+            localStorage.setItem('currentUser', JSON.stringify(userObj));
+            await this.logAudit(userObj.fullName, userObj.role, 'تسجيل دخول', 'دخول ناجح إلى المنظومة السحابية');
+        }
+        return data;
+    },
+
+    async logAudit(userName, userRole, action, details) {
+        if (!jumanaSupabase) return;
+        await jumanaSupabase.from('audit_logs').insert([{
+            user_name: userName,
+            user_role: userRole,
+            action: action,
+            details: details
+        }]);
+    },
+
+    async insert(tableName, record) {
+        if (!jumanaSupabase) return null;
+        const { data, error } = await jumanaSupabase.from(tableName).insert([record]).select();
+        if (error) { console.error(error.message); return null; }
+        await syncCloudToLocal();
+        return data[0];
+    },
+
+    async update(tableName, id, updates) {
+        if (!jumanaSupabase) return null;
+        const { data, error } = await jumanaSupabase.from(tableName).update(updates).eq('id', id).select();
+        if (error) { console.error(error.message); return null; }
+        await syncCloudToLocal();
+        return data[0];
+    }
+};
+
+async function syncCloudToLocal() {
+    if (!jumanaSupabase) return;
+    try {
+        const [patients, visits, pharmLogs, labRecs, refs, settings] = await Promise.all([
+            jumanaSupabase.from('patients').select('*').order('created_at', { ascending: false }),
+            jumanaSupabase.from('doctor_visits').select('*').order('created_at', { ascending: false }),
+            jumanaSupabase.from('pharmacy_logs').select('*').order('created_at', { ascending: false }),
+            jumanaSupabase.from('lab_records').select('*').order('created_at', { ascending: false }),
+            jumanaSupabase.from('referrals').select('*').order('created_at', { ascending: false }),
+            jumanaSupabase.from('system_settings').select('*')
+        ]);
+
+        if (patients.data) localStorage.setItem('jumana_patients', JSON.stringify(patients.data));
+        if (visits.data) localStorage.setItem('jumana_visits', JSON.stringify(visits.data));
+        if (pharmLogs.data) localStorage.setItem('jumana_pharmacy_logs', JSON.stringify(pharmLogs.data));
+        if (labRecs.data) localStorage.setItem('jumana_lab_records', JSON.stringify(labRecs.data));
+        if (refs.data) localStorage.setItem('jumana_referrals', JSON.stringify(refs.data));
+
+        if (settings.data) {
+            settings.data.forEach(row => {
+                if (row.setting_key === 'org_settings') localStorage.setItem('jumana_settings', JSON.stringify(row.setting_value));
+                if (row.setting_key === 'partners') localStorage.setItem('jumana_partners', JSON.stringify(row.setting_value));
+            });
+        }
+        window.dispatchEvent(new Event('storage'));
+    } catch (err) {
+        console.error('خطأ أثناء المزامنة:', err);
+    }
+}
