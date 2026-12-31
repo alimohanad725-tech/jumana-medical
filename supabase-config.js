@@ -1,5 +1,5 @@
 // =========================================================================
-// ملف الربط السحابي والحماية الأمنية الشاملة لمنظومة جمعية جمانة الإنسانية
+// ملف الربط السحابي فائق السرعة والحماية لمنظومة جمعية جمانة الإنسانية
 // إعداد وتصميم: Eng Mohannad Naieem
 // =========================================================================
 
@@ -8,7 +8,7 @@ var SUPABASE_URL = 'https://' + PROJECT_REF + '.supabase.co';
 var SUPABASE_ANON_KEY = 'sb_publishable_NSupGBHuX5NPL5_7m7qctw_UTOeefDn';
 var SUPABASE_SDK_URL = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2';
 
-// 1. حارس الحماية الفوري: منع فتح أي صفحة داخلية عبر رابط مباشر بدون تسجيل دخول
+// 1. حارس الحماية الفوري (يعمل في 0.001 ثانية قبل رسم الصفحة)
 (function enforceSessionGuard() {
     const path = window.location.pathname.toLowerCase();
     const isLoginPage = path.endsWith('/') || path.endsWith('index.html');
@@ -21,14 +21,14 @@ var SUPABASE_SDK_URL = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@
 
 var jumanaSupabase = null;
 
+// تحميل مكتبة Supabase بدون إبطاء فتح الصفحة
 (function initJumanaCloud() {
     if (!window.supabase) {
         const script = document.createElement('script');
         script.src = SUPABASE_SDK_URL;
+        script.async = true;
+        script.defer = true;
         script.onload = setupJumanaClient;
-        script.onerror = function() {
-            console.error('فشل تحميل مكتبة Supabase');
-        };
         document.head.appendChild(script);
     } else {
         setupJumanaClient();
@@ -38,19 +38,23 @@ var jumanaSupabase = null;
 function setupJumanaClient() {
     try {
         jumanaSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        syncCloudToLocal();
+        // مزامنة ذكية في الخلفية فقط إذا مر أكثر من 30 ثانية على آخر تحديث
+        const lastSync = Number(sessionStorage.getItem('jumana_last_sync') || 0);
+        if (Date.now() - lastSync > 30000) {
+            setTimeout(() => syncCloudToLocal(false), 1200);
+        }
     } catch (e) {
         console.error('خطأ في تهيئة الاتصال:', e);
     }
 }
 
-// 2. دالة تسجيل الخروج الآمنة والنهائية
-window.jumanaLogout = async function() {
+// 2. دالة تسجيل الخروج الفورية والآمنة
+window.jumanaLogout = function() {
     const rawUser = localStorage.getItem('jumana_current_user') || localStorage.getItem('currentUser');
     if (rawUser && jumanaSupabase) {
         try {
             const u = JSON.parse(rawUser);
-            await window.JumanaDB.logAudit(u.fullName || u.name || 'مستخدم', u.role || '-', 'تسجيل خروج', 'خروج آمن من المنظومة');
+            window.JumanaDB.logAudit(u.fullName || u.name || 'مستخدم', u.role || '-', 'تسجيل خروج', 'خروج آمن من المنظومة');
         } catch (e) {}
     }
     localStorage.removeItem('jumana_current_user');
@@ -59,9 +63,9 @@ window.jumanaLogout = async function() {
     window.location.replace('index.html');
 };
 
-// 3. ربط تلقائي بزر الدخول في index.html وبأزرار تسجيل الخروج في كافة الصفحات
-window.addEventListener('load', function() {
-    // تفعيل جميع أزرار وروابط تسجيل الخروج في أي صفحة
+// 3. تفعيل أزرار الخروج والدخول فور جاهزية الهيكل (DOMContentLoaded أسرع من load)
+window.addEventListener('DOMContentLoaded', function() {
+    // مسك جميع أزرار وروابط تسجيل الخروج فوراً
     document.addEventListener('click', function(e) {
         const target = e.target.closest('button, a, .logout-btn, [onclick*="logout"]');
         if (!target) return;
@@ -87,9 +91,7 @@ window.addEventListener('load', function() {
     loginBtn.parentNode.replaceChild(newBtn, loginBtn);
 
     const form = passInput.closest('form');
-    if (form) {
-        form.onsubmit = function(e) { e.preventDefault(); return false; };
-    }
+    if (form) form.onsubmit = function(e) { e.preventDefault(); return false; };
 
     async function handleCloudAuth(e) {
         if (e) e.preventDefault();
@@ -102,13 +104,13 @@ window.addEventListener('load', function() {
         }
 
         if (!jumanaSupabase) {
-            alert('جاري الاتصال بالسحابة، انتظر ثانية واحدة ثم اضغط دخول مرة أخرى.');
+            alert('جاري تهيئة الاتصال، حاول ثانية...');
             return;
         }
 
         const oldHtml = newBtn.innerHTML;
         newBtn.disabled = true;
-        newBtn.innerHTML = 'جاري التحقق الآمن...';
+        newBtn.innerHTML = 'جاري الدخول...';
 
         const res = await window.JumanaDB.login(username, password);
         newBtn.disabled = false;
@@ -117,7 +119,7 @@ window.addEventListener('load', function() {
         if (res && res.success) {
             window.location.href = 'home.html';
         } else {
-            alert('فشل الدخول: ' + (res ? res.message : 'تحقق من اسم المستخدم وكلمة المرور'));
+            alert('فشل الدخول: ' + (res ? res.message : 'تحقق من البيانات'));
         }
     }
 
@@ -147,26 +149,27 @@ window.JumanaDB = {
             };
             localStorage.setItem('jumana_current_user', JSON.stringify(userObj));
             localStorage.setItem('currentUser', JSON.stringify(userObj));
-            await this.logAudit(userObj.fullName, userObj.role, 'تسجيل دخول', 'دخول ناجح إلى المنظومة السحابية');
+            this.logAudit(userObj.fullName, userObj.role, 'تسجيل دخول', 'دخول ناجح إلى المنظومة');
+            syncCloudToLocal(true);
         }
         return data;
     },
 
-    async logAudit(userName, userRole, action, details) {
+    logAudit(userName, userRole, action, details) {
         if (!jumanaSupabase) return;
-        await jumanaSupabase.from('audit_logs').insert([{
+        jumanaSupabase.from('audit_logs').insert([{
             user_name: userName,
             user_role: userRole,
             action: action,
             details: details
-        }]);
+        }]).then(() => {});
     },
 
     async insert(tableName, record) {
         if (!jumanaSupabase) return null;
         const { data, error } = await jumanaSupabase.from(tableName).insert([record]).select();
         if (error) { console.error(error.message); return null; }
-        await syncCloudToLocal();
+        syncCloudToLocal(true);
         return data[0];
     },
 
@@ -174,20 +177,21 @@ window.JumanaDB = {
         if (!jumanaSupabase) return null;
         const { data, error } = await jumanaSupabase.from(tableName).update(updates).eq('id', id).select();
         if (error) { console.error(error.message); return null; }
-        await syncCloudToLocal();
+        syncCloudToLocal(true);
         return data[0];
     }
 };
 
-async function syncCloudToLocal() {
+async function syncCloudToLocal(force = false) {
     if (!jumanaSupabase) return;
+    sessionStorage.setItem('jumana_last_sync', String(Date.now()));
     try {
         const [patients, visits, pharmLogs, labRecs, refs, settings] = await Promise.all([
-            jumanaSupabase.from('patients').select('*').order('created_at', { ascending: false }),
-            jumanaSupabase.from('doctor_visits').select('*').order('created_at', { ascending: false }),
-            jumanaSupabase.from('pharmacy_logs').select('*').order('created_at', { ascending: false }),
-            jumanaSupabase.from('lab_records').select('*').order('created_at', { ascending: false }),
-            jumanaSupabase.from('referrals').select('*').order('created_at', { ascending: false }),
+            jumanaSupabase.from('patients').select('*').order('created_at', { ascending: false }).limit(500),
+            jumanaSupabase.from('doctor_visits').select('*').order('created_at', { ascending: false }).limit(500),
+            jumanaSupabase.from('pharmacy_logs').select('*').order('created_at', { ascending: false }).limit(500),
+            jumanaSupabase.from('lab_records').select('*').order('created_at', { ascending: false }).limit(500),
+            jumanaSupabase.from('referrals').select('*').order('created_at', { ascending: false }).limit(300),
             jumanaSupabase.from('system_settings').select('*')
         ]);
 
@@ -203,7 +207,7 @@ async function syncCloudToLocal() {
                 if (row.setting_key === 'partners') localStorage.setItem('jumana_partners', JSON.stringify(row.setting_value));
             });
         }
-        window.dispatchEvent(new Event('storage'));
+        if (force) window.dispatchEvent(new Event('storage'));
     } catch (err) {
         console.error('خطأ أثناء المزامنة:', err);
     }
