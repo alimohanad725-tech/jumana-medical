@@ -1,5 +1,5 @@
 // =========================================================================
-// ملف الربط السحابي الكامل والمؤمن لمنظومة جمعية جمانة الإنسانية
+// ملف الربط السحابي والحماية الأمنية الشاملة لمنظومة جمعية جمانة الإنسانية
 // إعداد وتصميم: Eng Mohannad Naieem
 // =========================================================================
 
@@ -7,6 +7,17 @@ var PROJECT_REF = 'qlokvvejrgdopsfgaxms';
 var SUPABASE_URL = 'https://' + PROJECT_REF + '.supabase.co';
 var SUPABASE_ANON_KEY = 'sb_publishable_NSupGBHuX5NPL5_7m7qctw_UTOeefDn';
 var SUPABASE_SDK_URL = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2';
+
+// 1. حارس الحماية الفوري: منع فتح أي صفحة داخلية عبر رابط مباشر بدون تسجيل دخول
+(function enforceSessionGuard() {
+    const path = window.location.pathname.toLowerCase();
+    const isLoginPage = path.endsWith('/') || path.endsWith('index.html');
+    const activeUser = localStorage.getItem('jumana_current_user') || localStorage.getItem('currentUser');
+
+    if (!isLoginPage && !activeUser) {
+        window.location.replace('index.html');
+    }
+})();
 
 var jumanaSupabase = null;
 
@@ -27,14 +38,44 @@ var jumanaSupabase = null;
 function setupJumanaClient() {
     try {
         jumanaSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        console.log('تم الاتصال بنجاح بقاعدة البيانات السحابية');
         syncCloudToLocal();
     } catch (e) {
         console.error('خطأ في تهيئة الاتصال:', e);
     }
 }
 
+// 2. دالة تسجيل الخروج الآمنة والنهائية
+window.jumanaLogout = async function() {
+    const rawUser = localStorage.getItem('jumana_current_user') || localStorage.getItem('currentUser');
+    if (rawUser && jumanaSupabase) {
+        try {
+            const u = JSON.parse(rawUser);
+            await window.JumanaDB.logAudit(u.fullName || u.name || 'مستخدم', u.role || '-', 'تسجيل خروج', 'خروج آمن من المنظومة');
+        } catch (e) {}
+    }
+    localStorage.removeItem('jumana_current_user');
+    localStorage.removeItem('currentUser');
+    sessionStorage.clear();
+    window.location.replace('index.html');
+};
+
+// 3. ربط تلقائي بزر الدخول في index.html وبأزرار تسجيل الخروج في كافة الصفحات
 window.addEventListener('load', function() {
+    // تفعيل جميع أزرار وروابط تسجيل الخروج في أي صفحة
+    document.addEventListener('click', function(e) {
+        const target = e.target.closest('button, a, .logout-btn, [onclick*="logout"]');
+        if (!target) return;
+        const txt = (target.innerText || target.textContent || target.title || '').trim();
+        const onclickAttr = (target.getAttribute('onclick') || '').toLowerCase();
+
+        if (txt.includes('تسجيل الخروج') || txt === 'خروج' || onclickAttr.includes('logout')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.jumanaLogout();
+        }
+    }, true);
+
+    // تفعيل تسجيل الدخول في index.html
     const passInput = document.querySelector('input[type="password"]');
     const userInput = document.querySelector('input[type="text"]');
     const allBtns = Array.from(document.querySelectorAll('button, input[type="submit"]'));
@@ -42,7 +83,6 @@ window.addEventListener('load', function() {
 
     if (!passInput || !userInput || !loginBtn) return;
 
-    // إلغاء أي أحداث قديمة متداخلة على الزر أو النموذج
     const newBtn = loginBtn.cloneNode(true);
     loginBtn.parentNode.replaceChild(newBtn, loginBtn);
 
